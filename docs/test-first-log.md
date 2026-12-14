@@ -1,63 +1,61 @@
 
-# Test-First Development Log
+# Test-Driven Development
 
 ## Purpose
 
-This document records the Test-Driven Development
-process followed during IssueFlow implementation.
-
-The project follows the Red-Green-Refactor cycle.
+IssueFlow follows Test-Driven Development (TDD)
+to ensure reliable, maintainable, and testable code.
 
 ## Development Workflow
 
-1. Identify the relevant BDD acceptance scenario.
-2. Write an automated test for the expected behavior.
-3. Run the test and observe the expected failure.
-4. Commit the failing test (Red).
-5. Implement the minimum required code.
-6. Run the test and verify that it passes.
-7. Commit the implementation (Green).
-8. Refactor the code where necessary.
-9. Rerun the tests to verify existing behavior.
-10. Commit the refactoring if performed.
+The project follows the Red-Green-Refactor cycle:
+
+1. Identify the expected behavior.
+2. Write automated tests before implementation.
+3. Verify expected test failures (Red).
+4. Commit the failing tests.
+5. Implement the required functionality (Green).
+6. Verify that the tests pass.
+7. Refactor where necessary.
+8. Rerun tests and commit the verified changes.
 
 ## Testing Strategy
 
-- Unit tests: Validation and isolated business logic.
-- Integration tests: Database operations, APIs,
-  authentication and authorization.
-- Component tests: React components and user interactions.
-- End-to-end tests: Complete user journeys.
+- Unit Testing: Validation and isolated business logic.
+- Integration Testing: APIs, database operations,
+  authentication, and authorization.
+- Component Testing: React components and interactions.
+- End-to-End Testing: Complete user journeys.
 
 ## Traceability
 
-Business-behavior tests reference their corresponding
-BDD scenario IDs in their test descriptions.
+Business-behavior tests reference the corresponding
+BDD scenario IDs defined in `acceptance.feature`.
 
-Infrastructure tests that do not map to a business
-scenario use N/A as their BDD ID.
+Infrastructure tests use descriptive test identifiers.
 
-## Test Naming Convention
+## TDD Evidence
 
-Test descriptions should clearly explain the expected
-behavior and include the relevant BDD identifier.
+Test-driven development evidence is maintained through:
 
-Example:
+- Automated test files.
+- Separate Red and Green Git commits.
+- Test execution results.
+- Code coverage reports.
 
-B02: rejects an empty issue title
+Git history provides the chronological record of
+test-first development.
 
-## Test-First Evidence
+## Verification
 
-| Feature | BDD ID | Test Case | Test File | Red Commit | Green Commit | Refactor Commit |
-|---------|--------|-----------|-----------|------------|--------------|-----------------|
+Run unit tests:
 
-Entries will be recorded during implementation using
-actual Git commit hashes.
+`npm test`
 
-Related tests may share the same Red and Green commits
-when implemented within a single logical TDD cycle.
+Generate code coverage:
 
-If refactoring is not required, it will be marked N/A.
+`npx vitest run --coverage`
 
-No test results or commit hashes will be recorded
-before the corresponding development work is completed.
+Inspect development history:
+
+`git log --oneline`
