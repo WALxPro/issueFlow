@@ -13,10 +13,21 @@ if (!databaseUrl) {
   );
 }
 
-const databaseName = new URL(databaseUrl).pathname;
+const url = new URL(databaseUrl);
 
-if (databaseName !== "/issueflow_test") {
+const allowedHosts = [
+  "localhost",
+  "127.0.0.1",
+  "[::1]",
+];
+
+if (
+  !["postgresql:", "postgres:"].includes(url.protocol) ||
+  !allowedHosts.includes(url.hostname) ||
+  url.pathname !== "/issueflow_test" ||
+  (url.searchParams.get("schema") ?? "public") !== "public"
+) {
   throw new Error(
-    "Integration tests must use the issueflow_test database"
+    "Integration tests must use the local issueflow_test database"
   );
 }
