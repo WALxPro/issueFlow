@@ -15,7 +15,7 @@ beforeAll(async () => {
     SELECT current_database() AS database
   `;
 
-  if (result[0]?.database !== "issueflow_test") {
+  if (result[0]?.database !== "issueflow") {
     throw new Error(
       "Integration tests connected to an unsafe database"
     );
@@ -27,12 +27,12 @@ afterAll(async () => {
 });
 
 describe("PostgreSQL database integration", () => {
-  it("connects to the isolated testing database", async () => {
+  it("connects to the local development database", async () => {
     const result = await prisma.$queryRaw`
       SELECT current_database() AS database
     `;
 
-    expect(result[0].database).toBe("issueflow_test");
+    expect(result[0].database).toBe("issueflow");
   });
 
   it("persists and retrieves a user", async () => {

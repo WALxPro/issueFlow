@@ -1,94 +1,65 @@
 # IssueFlow
 
-IssueFlow is a private issue tracking application built with Next.js.
-It allows users to create, manage, track, and organize their own issues.
+IssueFlow is a private issue tracking application built with Next.js. It is designed to allow users to create, manage, track, and organize their own issues.
 
 ## Project Status
 
-Under Development
+Under development — backend infrastructure implemented; authentication and issue API implementation is next. Full test-suite verification is required before marking this milestone complete.
 
 ## Tech Stack
 
-### Frontend
-- Next.js (App Router)
-- JavaScript
-- React
-- Tailwind CSS
-- TanStack React Query
-- React Hook Form
-
-### Backend
-- Next.js Route Handlers
-- PostgreSQL
-- Prisma ORM (6.12.0)
-- Custom Session-Based Authentication
-- bcryptjs
-- Zod
-
-### Testing and Code Quality
-- Vitest
-- React Testing Library
-- Playwright
-- ESLint
-- Prettier
+| Area | Technologies |
+|---|---|
+| Frontend (planned) | Next.js App Router, JavaScript, React, Tailwind CSS, TanStack React Query, React Hook Form |
+| Backend | Next.js Route Handlers, PostgreSQL, Prisma ORM 6.12.0, custom session-based authentication, bcryptjs, Zod |
+| Rate limiting | Upstash Redis, `@upstash/redis`, `@upstash/ratelimit` |
+| Testing and quality | Vitest, V8 coverage, ESLint, Prettier; React Testing Library and Playwright for frontend testing |
 
 ## Planned Features
 
-- User registration and login
-- Secure session-based authentication
-- Create, view, update, and delete issues
-- Issue status and priority management
-- Search, filtering, and pagination
-- Dashboard statistics
-- User-specific issue management
-- Input validation and centralized error handling
+- Registration, login, logout and current-user authentication.
+- Private issue CRUD with ownership-based authorization.
+- Issue status and priority management, search, filtering and pagination.
+- Dashboard statistics and responsive, accessible UI.
+- Shared validation and centralized API error handling.
 
-## Development Principles
+## Software Design Principles
 
-- SOLID
-- Clean Code
-- DRY (Don't Repeat Yourself)
-- KISS (Keep It Simple)
-- YAGNI (You Aren't Gonna Need It)
-- Separation of Concerns
-- Test-Driven Development (TDD)
-- Behavior-Driven Development (BDD)
+The architecture emphasizes separation of concerns, SOLID where applicable, low coupling, high cohesion, encapsulation, composition over inheritance, single source of truth, DRY, KISS, YAGNI, fail-fast validation and security by design. Patterns and abstraction layers are introduced only when justified by requirements.
 
 ## Prerequisites
 
-Ensure the following are installed:
+- Node.js 22 LTS, npm and Git.
+- A running local PostgreSQL server.
+- An Upstash Redis database with read-write REST credentials and internet access.
 
-- Node.js 22 LTS
-- npm
-- PostgreSQL
-- Git
+No local Redis server, Memurai, Docker or WSL is required. Docker and CI/CD workflows are outside the current assessment implementation scope.
 
 ## Getting Started
 
-### 1. Clone the Repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/WALxPro/issueFlow.git
 cd issueFlow
-```
-
-### 2. Install Dependencies
-
-```bash
 npm ci
 ```
 
-### 3. Create the PostgreSQL Database
+### 2. Create the PostgreSQL database
 
-Using pgAdmin or PostgreSQL's SQL shell, execute:
+Run in pgAdmin or PostgreSQL's SQL shell:
 
 ```sql
 CREATE DATABASE issueflow;
 ```
 
-### 4. Configure Environment Variables
+Skip this command if the database already exists.
 
-Create a `.env` file by copying `.env.example`.
+### 3. Create an Upstash Redis database
+
+Open [Upstash Console](https://console.upstash.com/), create a Redis database, and copy its HTTPS REST URL and read-write REST token. A read-only token cannot update rate-limit counters.
+
+### 4. Configure environment variables
 
 Windows CMD:
 
@@ -102,288 +73,295 @@ Linux/macOS:
 cp .env.example .env
 ```
 
-Update the following variables in `.env`:
+Configure `.env`:
 
 ```env
 APP_URL="http://localhost:3000"
 DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/issueflow?schema=public"
+UPSTASH_REDIS_REST_URL="https://YOUR_ENDPOINT.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="YOUR_REST_TOKEN"
 ```
 
-Replace `YOUR_PASSWORD` with your PostgreSQL password.
-Adjust the username, host, and port if required.
+Replace placeholders with actual values. Adjust PostgreSQL username, host and port if needed; percent-encode special characters in database credentials. Never commit actual credentials or expose them using `NEXT_PUBLIC_` variables.
 
-Percent-encode special characters in database credentials.
+Check Redis connectivity:
 
-Never commit actual environment credentials.
+```bash
+node --env-file=.env -e "const { Redis } = require('@upstash/redis'); Redis.fromEnv().ping().then(console.log).catch(e => { console.error(e.message); process.exitCode = 1; })"
+```
 
-### 5. Apply Database Migrations
+Expected response: `PONG`.
+
+### 5. Apply migrations and generate Prisma Client
 
 ```bash
 npx prisma migrate deploy
 npx prisma generate
 ```
 
-### 6. Start the Application
+### 6. Start the application
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
+Open http://localhost:3000. Authentication and issue functionality are not yet complete at this milestone.
 
-## Available Scripts
+## Available Commands
 
 | Command | Description |
-|---------|-------------|
-| npm run dev | Start development server |
-| npm run build | Create production build |
-| npm run start | Start production server |
-| npm run lint | Check code quality |
-| npm test | Run unit tests |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Create production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests |
+| `npm run test:integration` | Run integration tests |
+| `npx vitest` | Unit test watch mode |
+| `npx vitest run --coverage` | Generate unit coverage |
 
 ## Architecture
 
-IssueFlow follows a feature-based modular architecture within
-a single Next.js application, with clear separation between
-frontend, backend, and shared responsibilities.
+IssueFlow follows a feature-based modular monolith within one Next.js application. Frontend features, backend business modules, infrastructure, security and shared validation have separate responsibilities.
 
-### Project Structure
+Intended application flow:
 
 ```text
-issueFlow/
-├── prisma/
-├── src/
-│   ├── app/
-│   │   ├── (auth)/
-│   │   ├── (dashboard)/
-│   │   └── api/
-│   ├── features/
-│   ├── server/
-│   │   ├── auth/
-│   │   ├── db/
-│   │   ├── http/
-│   │   ├── issues/
-│   │   └── security/
-│   ├── shared/
-│   ├── components/
-│   ├── providers/
-│   └── lib/
-├── tests/
-├── docs/
-├── .env.example
-├── .gitignore
-└── README.md
+Frontend → React Query → API Route Handler
+                             ├── Authentication / authorization
+                             ├── Validation / CSRF / rate limiting
+                             └── Service Layer → Prisma → PostgreSQL
+                                      
+Rate limiting → Shared Redis client → Upstash Redis
 ```
 
-### Application Flow
+### Backend Infrastructure
 
-Frontend → React Query → API Route Handler →
-Validation → Service Layer → Prisma → PostgreSQL
+| Module | Responsibility |
+|---|---|
+| `server/config/env.js` | Server-only environment validation |
+| `server/db/prisma.js` | Shared Prisma client |
+| `server/cache/redis.js` | Lazy, reusable Upstash Redis client |
+| `server/http/errors.js` | Standardized API errors and responses |
+| `server/http/request.js` | JSON parsing and validation |
+| `server/modules/auth/password.js` | Password hashing and verification |
+| `server/modules/auth/session.js` | Database-backed sessions |
+| `server/security/csrf.js` | Trusted-origin checks for mutations |
+| `server/security/rate-limit.js` | Reusable Redis-backed rate limiting |
+
+Business services and route handlers will compose these utilities. Shared Zod schemas in `src/shared/schemas/` provide a single source of truth for validation. Backend validation and authorization remain mandatory regardless of frontend checks.
+
+### Rate Limiting
+
+The reusable `enforceRateLimit({ key, namespace, points, duration })` utility uses Upstash's fixed-window algorithm. Duration is expressed in seconds. Namespaces separate API policies, and SHA-256 hashes pseudonymize identifiers in Redis keys. Policies are supplied by server-side callers, not by clients.
+
+The utility rejects exceeded limits with HTTP 429 and Redis failures or SDK timeouts with HTTP 503 (fail closed). Fixed windows can permit bursts across window boundaries. Authentication route integration, trusted client identification and Retry-After handling remain pending. Redis is not the primary application database; dashboard caching is optional future work.
 
 ## Database Design
 
-The database consists of four models:
+Target PostgreSQL models following removal of the obsolete RateLimit model:
 
 | Model | Responsibility |
-|-------|----------------|
-| User | Registered user accounts |
+|---|---|
+| User | Registered accounts |
 | Session | Authentication sessions |
 | Issue | User-owned issues |
-| RateLimit | Authentication rate limiting |
 
-Each user can own multiple issues and sessions.
+Each user can own multiple issues and sessions. Rate-limit counters reside in Upstash Redis. Existing migration history is preserved; the obsolete RateLimit table is removed through a new migration.
 
-## Database Management
-
-Validate the Prisma schema:
+### Database Management
 
 ```bash
 npx prisma validate
-```
-
-Inspect the database:
-
-```bash
 npx prisma studio
-```
-
-Check migration status:
-
-```bash
 npx prisma migrate status
 ```
 
-Create a migration after modifying the database schema:
+When developing schema changes:
 
 ```bash
 npx prisma migrate dev --name migration_name
 ```
 
-Use `prisma migrate deploy` when setting up an existing
-project and `prisma migrate dev` when developing schema changes.
-
-## Testing Database
-
-Create a separate PostgreSQL database:
-
-```sql
-CREATE DATABASE issueflow_test;
-```
-
-Create `.env.test` using `.env.example` as a template.
-
-```env
-APP_URL="http://localhost:3100"
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/issueflow_test?schema=public"
-```
-
-Apply the existing migrations to the testing database.
-
-Windows CMD:
-
-```cmd
-set "DATABASE_URL="
-node tests/helpers/test-env.mjs && node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy
-```
-
-The testing database is isolated from the development
-database to prevent accidental data modification.
-
-A test environment guard is available to validate
-the testing database configuration. It will be connected
-to the integration test runner during its setup.
-
-```sql
-CREATE DATABASE issueflow_test;
-```
-
-Create `.env.test` using `.env.example` as a template.
-
-```env
-APP_URL="http://localhost:3100"
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/issueflow_test?schema=public"
-```
-
-The testing database is isolated from the development database
-to prevent accidental modification or deletion of development data.
-
-Automated testing configuration and test execution instructions
-will be added during the testing setup phase.
+Use `prisma migrate deploy` to apply existing migrations during setup and deployment.
 
 ## Testing
 
-The project uses Vitest for unit and integration testing,
-React Testing Library for component testing, and
-Playwright for end-to-end testing.
-
-### Run Unit Tests
+### Unit tests and coverage
 
 ```bash
 npm test
-```
-
-### Watch Mode
-
-```bash
-npx vitest
-```
-
-### Generate Coverage
-
-```bash
 npx vitest run --coverage
 ```
 
-### Verify Test Environment
+Unit tests use mocked infrastructure and do not require real Redis credentials or database writes.
+
+### Integration tests
 
 ```bash
 node tests/helpers/test-env.mjs
+npm run test:integration
 ```
 
-### Testing Status
+To run individual suites:
 
-- Unit testing configuration: Completed
-- Testing environment smoke tests: Passed (2/2)
-- Test database safety helper: Verified
-- Integration testing configuration: Pending
-- Component testing configuration: Pending
-- End-to-end testing configuration: Pending
+```bash
+npm run test:integration -- tests/integration/database.test.js
+npm run test:integration -- tests/integration/rate-limit.test.js
+```
+
+Integration tests load the same local `.env` configuration. No separate `.env.test` or `issueflow_test` database is required. The PostgreSQL safety guard restricts the configured database to local `issueflow` with the public schema; database tests also verify the connected database name. Test records use unique identifiers and scoped cleanup. Redis tests use unique namespaces and expiring counters, without global flush operations.
+
+**Trade-off:** Sharing the development database reduces test isolation. Run integration tests only against disposable local development data and development Redis credentials, never production services. The PostgreSQL guard does not independently distinguish development and production Upstash databases. Fixed-window boundary timing and network availability can affect Redis integration tests.
+
+### Testing Strategy
+
+- Unit: isolated utilities, validation and business logic.
+- Integration: real PostgreSQL and Redis operations; API and authorization tests as routes are implemented.
+- Component: React rendering and interactions (planned).
+- End-to-end: complete user journeys with Playwright (planned).
+
+Generated coverage and test reports are excluded from version control. Actual passing counts and coverage must be obtained by running the current test suites.
 
 ## Development Methodology
 
 ### Behavior-Driven Development (BDD)
 
-Application behavior is defined before implementation
-using Given-When-Then acceptance scenarios.
-
-Acceptance scenarios are documented in
-`docs/acceptance.feature` with identifiers B01-B16.
+Given-When-Then acceptance scenarios are documented in `docs/acceptance.feature` (B01–B16). Automated business-behavior tests reference corresponding identifiers as implemented. The feature file is an acceptance specification, not an executable Cucumber suite.
 
 ### Test-Driven Development (TDD)
 
-Implementation follows the Red-Green-Refactor cycle:
-
-1. Write a failing automated test (Red).
-2. Implement the minimum code required to pass (Green).
-3. Refactor while keeping the tests passing.
-
-Automated business-behavior tests reference their
-corresponding BDD scenario IDs.
-
-Test-first development evidence and actual Git commit
-references are maintained in `docs/test-first-log.md`.
-
-### BDD
-
-Define expected application behavior using Given, When,
-and Then acceptance scenarios before implementing features.
-
-### TDD
-
-Follow the Red-Green-Refactor cycle:
-
-1. Write a failing test.
-2. Implement the minimum code required to pass the test.
-3. Refactor while keeping the tests passing.
-
-## Version Control
-
-Git and GitHub are used for version control.
-
-Development currently takes place on the main branch using
-small, meaningful commits and conventional commit messages.
+Write tests, observe expected failures (RED), implement functionality (GREEN), verify and refactor. Preserve actual test evidence and meaningful RED/GREEN commits; do not manufacture historical results. See `docs/test-first-log.md`.
 
 ## Security
 
-The application will implement:
+### Infrastructure implemented
 
-- Password hashing
-- Database-based session management
-- HTTP-only session cookies
-- Server-side input validation
-- Ownership-based authorization
-- CSRF protection
-- Authentication rate limiting
-- Secure environment variable management
+- Server-only validated environment configuration and strict shared authentication schemas.
+- Centralized error handling and generic unexpected-error responses.
+- bcrypt password hashing and verification, with bcrypt-compatible password byte limits.
+- Database-backed session utilities with hashed tokens, expiration, invalidation and HTTP-only cookies; secure cookies in production.
+- Trusted-origin CSRF utility for state-changing requests.
+- Redis-backed rate limiting utility with fail-closed handling.
+
+### Pending integration and audit
+
+- Wire validation, sessions, CSRF and rate limiting into actual authentication routes.
+- Ownership checks on every protected issue operation.
+- Trusted client identification, Retry-After handling and production Redis configuration.
+- Private frontend cache clearing on logout and end-to-end security verification.
+
+## Version Control
+
+Git and GitHub are used with the main branch and meaningful conventional commits. Environment secrets, installed dependencies, build artifacts and generated reports are excluded. Commit migrations and dependency lockfiles. Do not commit `.env` or actual credentials.
 
 ## Development Progress
 
-- [x] Initialize Next.js application
-- [x] Install project dependencies
-- [x] Set up project structure
-- [x] Complete database configuration and verification
-- [x] Define BDD acceptance scenarios
-- [x] Prepare TDD documentation
-- [x] Configure Vitest testing environment
-- [x] Verify testing environment smoke tests
-- [x] Create and verify test database safety helper
-- [ ] Configure integration testing
-- [ ] Implement environment validation using TDD
-- [ ] Implement shared validation and utilities using TDD
-- [ ] Implement custom authentication
-- [ ] Implement issue management APIs
-- [ ] Implement search, filtering, and pagination
-- [ ] Integrate React Query
-- [ ] Implement frontend
-- [ ] Complete automated testing
-- [ ] Final documentation
+### Foundation and backend infrastructure
+
+- [x] Next.js project and modular architecture.
+- [x] PostgreSQL, Prisma and initial migrations.
+- [x] BDD acceptance specification and TDD setup.
+- [x] Vitest and coverage configuration.
+- [x] Environment validation and centralized HTTP utilities.
+- [x] Shared authentication schemas.
+- [x] Password hashing and session utilities.
+- [x] CSRF utility.
+- [x] Local integration test configuration.
+- [x] Upstash connection and reusable rate limiter implementation.
+- [ ] Verify complete unit and integration suites and obsolete RateLimit model removal.
+
+### Backend functionality
+
+- [ ] Authentication service and register, login, logout, me APIs.
+- [ ] Shared issue schemas and CRUD APIs.
+- [ ] Ownership-based authorization.
+- [ ] Search, filtering and pagination.
+- [ ] Dashboard statistics.
+- [ ] API integration tests and backend security audit.
+
+### Frontend
+
+- [ ] Design tokens and reusable accessible UI components.
+- [ ] React Query provider and API client.
+- [ ] Authentication forms and protected dashboard.
+- [ ] Issue management interface, filters, pagination and statistics.
+- [ ] Responsive UI, loading, empty and error states.
+
+### Final Verification
+
+- [ ] Component and E2E tests.
+- [ ] Coverage, security, lint and production build verification.
+- [ ] API documentation and final setup instructions.
+- [ ] Production deployment.
+
+## Project Structure
+
+```text
+issueFlow/
+├── prisma/
+│   ├── migrations/
+│   └── schema.prisma
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   ├── (dashboard)/
+│   │   ├── api/
+│   │   │   ├── auth/
+│   │   │   └── issues/
+│   │   ├── globals.css
+│   │   ├── layout.js
+│   │   └── page.js
+│   ├── components/ui/
+│   ├── features/
+│   │   ├── auth/
+│   │   └── issues/
+│   ├── lib/
+│   ├── providers/
+│   ├── server/
+│   │   ├── cache/redis.js
+│   │   ├── config/env.js
+│   │   ├── db/prisma.js
+│   │   ├── http/
+│   │   │   ├── errors.js
+│   │   │   └── request.js
+│   │   ├── modules/
+│   │   │   ├── auth/
+│   │   │   │   ├── password.js
+│   │   │   │   └── session.js
+│   │   │   └── issues/
+│   │   └── security/
+│   │       ├── csrf.js
+│   │       └── rate-limit.js
+│   └── shared/
+│       ├── constants/
+│       └── schemas/auth.schema.js
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   │   ├── database.test.js
+│   │   └── rate-limit.test.js
+│   ├── component/
+│   ├── e2e/
+│   └── helpers/
+│       ├── server-only.js
+│       └── test-env.mjs
+├── docs/
+│   ├── decisions/
+│   ├── acceptance.feature
+│   └── test-first-log.md
+├── .env.example
+├── .gitignore
+├── vitest.config.mjs
+├── vitest.integration.config.mjs
+├── package.json
+├── package-lock.json
+└── README.md
+```
+
+Some directories are planned and will be populated incrementally.
+
+## Deployment (Planned)
+
+The intended deployment is a single Next.js application on Vercel, with managed PostgreSQL (such as Neon) and Upstash Redis. Production database credentials, Redis credentials and the deployed `APP_URL` must be configured separately. Apply Prisma migrations to the intended production database and verify the production build before release. Local dummy records need not be transferred. Deployment has not yet been verified.

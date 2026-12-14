@@ -1,6 +1,6 @@
 import "server-only";
 import { PrismaClient } from "@prisma/client";
-import { getEnv } from "@/server/http/env";
+import { getEnv } from "@/server/config/env";
 
 const { DATABASE_URL } = getEnv();
 

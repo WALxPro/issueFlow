@@ -16,6 +16,19 @@ const envSchema = z.object({
       protocol: /^https?$/,
     })
     .transform((value) => new URL(value).origin),
+
+  UPSTASH_REDIS_REST_URL: z.url({
+    protocol: /^https$/,
+  }),
+
+  UPSTASH_REDIS_REST_TOKEN: z
+    .string()
+    .trim()
+    .min(1, "Redis token is required")
+    .refine(
+      (value) => value !== "YOUR_REST_TOKEN",
+      "Replace the placeholder Redis token"
+    ),
 });
 
 export function validateEnv(input) {

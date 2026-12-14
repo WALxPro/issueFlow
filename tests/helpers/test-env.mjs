@@ -2,14 +2,16 @@ import { loadEnvFile } from "node:process";
 
 delete process.env.DATABASE_URL;
 delete process.env.APP_URL;
+delete process.env.UPSTASH_REDIS_REST_URL;
+delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
-loadEnvFile(".env.test");
+loadEnvFile(".env");
 
 const databaseUrl = process.env.DATABASE_URL;
 
 if (!databaseUrl) {
   throw new Error(
-    "DATABASE_URL is missing from .env.test"
+    "DATABASE_URL is missing from .env"
   );
 }
 
@@ -24,10 +26,10 @@ const allowedHosts = [
 if (
   !["postgresql:", "postgres:"].includes(url.protocol) ||
   !allowedHosts.includes(url.hostname) ||
-  url.pathname !== "/issueflow_test" ||
+  url.pathname !== "/issueflow" ||
   (url.searchParams.get("schema") ?? "public") !== "public"
 ) {
   throw new Error(
-    "Integration tests must use the local issueflow_test database"
+    "Integration tests must use the local issueflow database"
   );
 }
