@@ -20,9 +20,10 @@ export default defineConfig({
     environment: "node",
     include: ["tests/unit/**/*.test.js"],
 
-    coverage: {
-      provider: "v8",
-      reporter: ["text", "html"],
-    },
+   coverage: {
+  provider: "v8",
+  reporter: ["text", "html"],
+  include: ["src/server/**/*.js", "src/shared/**/*.js"],
+},
   },
 });
