@@ -81,12 +81,73 @@ between frontend, backend, and shared responsibilities.
 Git is used for version control with feature-based branches
 and conventional commits.
 
+## Prerequisites
+
+- Node.js 22 LTS
+- npm
+- PostgreSQL
+- Git
+
+## Local Setup
+
+Clone the repository:
+
+```bash
+git clone https://github.com/WALxPro/issueFlow
+cd issueflow-app
+npm ci
+```
+
+Create a PostgreSQL database named `issueflow`.
+
+Copy `.env.example` to `.env`.
+
+Update DATABASE_URL with your local PostgreSQL
+credentials.
+
+Apply the existing database migrations:
+
+```bash
+npx prisma migrate deploy
+npx prisma generate
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Database Management
+
+To inspect the database:
+
+```bash
+npx prisma studio
+```
+
+For developers making schema changes:
+
+```bash
+npx prisma migrate dev --name migration_name
+```
+
+## Testing Database
+
+Create a separate PostgreSQL database named
+`issueflow_test`.
+
+Create `.env.test` using `.env.example` and change
+the database name to `issueflow_test`.
+
 ## Development Progress
 
 - [x] Initialize Next.js application
 - [x] Install project dependencies
-- [ ] Set up project structure
-- [ ] Configure database
+- [x] Set up project structure
+- [] Configure database
 - [ ] Configure testing environment
 - [ ] Implement custom authentication
 - [ ] Implement issue management APIs
