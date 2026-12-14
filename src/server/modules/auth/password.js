@@ -1,9 +1,12 @@
 import "server-only";
+import bcrypt from "bcryptjs";
 
-export async function hashPassword() {
-  throw new Error("Not implemented");
+const SALT_ROUNDS = 12;
+
+export async function hashPassword(password) {
+  return bcrypt.hash(password, SALT_ROUNDS);
 }
 
-export async function verifyPassword() {
-  throw new Error("Not implemented");
+export async function verifyPassword(password, passwordHash) {
+  return bcrypt.compare(password, passwordHash);
 }
