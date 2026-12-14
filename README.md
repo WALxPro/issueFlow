@@ -139,6 +139,7 @@ Open http://localhost:3000 in your browser.
 | npm run build | Create production build |
 | npm run start | Start production server |
 | npm run lint | Check code quality |
+| npm test | Run unit tests |
 
 ## Architecture
 
@@ -181,7 +182,7 @@ Validation → Service Layer → Prisma → PostgreSQL
 
 ## Database Design
 
-The planned database consists of four models:
+The database consists of four models:
 
 | Model | Responsibility |
 |-------|----------------|
@@ -236,11 +237,77 @@ APP_URL="http://localhost:3100"
 DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/issueflow_test?schema=public"
 ```
 
+Apply the existing migrations to the testing database.
+
+Windows CMD:
+
+```cmd
+set "DATABASE_URL="
+node tests/helpers/test-env.mjs && node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy
+```
+
+The testing database is isolated from the development
+database to prevent accidental data modification.
+
+A test environment guard is available to validate
+the testing database configuration. It will be connected
+to the integration test runner during its setup.
+
+```sql
+CREATE DATABASE issueflow_test;
+```
+
+Create `.env.test` using `.env.example` as a template.
+
+```env
+APP_URL="http://localhost:3100"
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/issueflow_test?schema=public"
+```
+
 The testing database is isolated from the development database
 to prevent accidental modification or deletion of development data.
 
 Automated testing configuration and test execution instructions
 will be added during the testing setup phase.
+
+## Testing
+
+The project uses Vitest for unit and integration testing,
+React Testing Library for component testing, and
+Playwright for end-to-end testing.
+
+### Run Unit Tests
+
+```bash
+npm test
+```
+
+### Watch Mode
+
+```bash
+npx vitest
+```
+
+### Generate Coverage
+
+```bash
+npx vitest run --coverage
+```
+
+### Verify Test Environment
+
+```bash
+node tests/helpers/test-env.mjs
+```
+
+### Testing Status
+
+- Unit testing configuration: Completed
+- Testing environment smoke tests: Passed (2/2)
+- Test database safety helper: Verified
+- Integration testing configuration: Pending
+- Component testing configuration: Pending
+- End-to-end testing configuration: Pending
 
 ## Development Methodology
 
@@ -306,7 +373,12 @@ The application will implement:
 - [x] Set up project structure
 - [x] Complete database configuration and verification
 - [x] Define BDD acceptance scenarios
-- [ ] Configure testing environment
+- [x] Prepare TDD documentation
+- [x] Configure Vitest testing environment
+- [x] Verify testing environment smoke tests
+- [x] Create and verify test database safety helper
+- [ ] Configure integration testing
+- [ ] Implement environment validation using TDD
 - [ ] Implement shared validation and utilities using TDD
 - [ ] Implement custom authentication
 - [ ] Implement issue management APIs
