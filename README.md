@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# IssueFlow
+
+IssueFlow is a private issue tracking application built
+with Next.js. It is designed to allow users to create,
+manage, track, and organize their own issues.
+
+## Project Status
+
+Under Development
+
+## Tech Stack
+
+- Next.js (App Router)
+- JavaScript
+- React
+- Tailwind CSS
+- PostgreSQL
+- Prisma ORM
+- TanStack React Query
+- React Hook Form
+- Zod
+- Custom Authentication
+- Vitest
+- Playwright
+
+## Planned Features
+
+- User registration and login
+- Secure session-based authentication
+- Create, view, update, and delete issues
+- Issue status and priority management
+- Search, filtering, and pagination
+- Dashboard statistics
+- User-specific issue management
+- Input validation and error handling
+
+## Development Principles
+
+- SOLID Principles
+- Clean Code
+- DRY
+- KISS
+- YAGNI
+- Separation of Concerns
+- Test-Driven Development (TDD)
+- Behavior-Driven Development (BDD)
 
 ## Getting Started
 
-First, run the development server:
+Install the project dependencies:
+
+```bash
+npm install
+```
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 in your browser.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+|---------|-------------|
+| npm run dev | Start development server |
+| npm run build | Create production build |
+| npm run start | Start production server |
+| npm run lint | Check code quality |
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+The project follows a feature-based modular architecture
+within a single Next.js application, with clear separation
+between frontend, backend, and shared responsibilities.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Version Control
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Git is used for version control with feature-based branches
+and conventional commits.
 
-## Deploy on Vercel
+## Development Progress
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Initialize Next.js application
+- [x] Install project dependencies
+- [ ] Set up project structure
+- [ ] Configure database
+- [ ] Configure testing environment
+- [ ] Implement custom authentication
+- [ ] Implement issue management APIs
+- [ ] Implement frontend
+- [ ] Complete testing
+- [ ] Final documentation
