@@ -21,6 +21,16 @@ export async function createUser({
   });
 }
 
-export async function findUserByEmail() {
-  throw new Error("Not implemented");
+export async function findUserByEmail(email) {
+  return prisma.user.findUnique({
+    where: {
+      email,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      passwordHash: true,
+    },
+  });
 }
