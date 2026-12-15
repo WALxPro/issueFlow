@@ -14,11 +14,26 @@ const { destroySession, getEnv } =
   }));
 
 vi.mock("@/server/modules/auth/session", () => ({
+  createSession: vi.fn(),
+  requireUser: vi.fn(),
   destroySession,
 }));
 
 vi.mock("@/server/config/env", () => ({
   getEnv,
+}));
+
+vi.mock("@/server/modules/auth/auth.service", () => ({
+  registerUser: vi.fn(),
+  authenticateUser: vi.fn(),
+}));
+
+vi.mock("@/server/security/rate-limit", () => ({
+  enforceRateLimit: vi.fn(),
+}));
+
+vi.mock("@/server/security/client-identity", () => ({
+  getClientIdentity: vi.fn(),
 }));
 
 import {

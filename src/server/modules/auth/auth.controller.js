@@ -8,6 +8,7 @@ import {
 import {
   createSession,
   requireUser,
+  destroySession,
 } from "@/server/modules/auth/session";
 
 import { assertTrustedOrigin } from "@/server/security/csrf";
@@ -135,6 +136,26 @@ export async function currentUserController() {
   }
 }
 
-export async function logoutController() {
-  throw new Error("Not implemented");
+export async function logoutController(request) {
+  try {
+    assertTrustedOrigin(request);
+
+    await destroySession();
+
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }

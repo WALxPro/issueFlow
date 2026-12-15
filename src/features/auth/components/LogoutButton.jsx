@@ -11,11 +11,8 @@ export default function LogoutButton() {
   const {
     mutate,
     isPending,
-    isSuccess,
     error,
   } = useLogout();
-
-  const isBusy = isPending || isSuccess;
 
   return (
     <div className="relative">
@@ -24,17 +21,17 @@ export default function LogoutButton() {
         type="button"
         variant="secondary"
         size="sm"
-        isLoading={isBusy}
+        isLoading={isPending}
         onClick={() => mutate()}
       >
-        {!isBusy && (
+        {!isPending && (
           <FiLogOut
             size={16}
             aria-hidden="true"
           />
         )}
 
-        {isBusy ? "Logging out..." : "Logout"}
+        {isPending ? "Logging out..." : "Logout"}
       </Button>
 
       {error && (

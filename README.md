@@ -4,24 +4,30 @@ IssueFlow is a private issue tracking application built with Next.js. It is desi
 
 ## Project Status
 
-Under development — backend infrastructure implemented; authentication and issue API implementation is next. Full test-suite verification is required before marking this milestone complete.
+Under development — authentication backend and frontend, protected dashboard shell, and Create Issue backend implemented. Authentication milestone verification (including the latest logout changes), issue management frontend, remaining CRUD operations and end-to-end testing are pending. Full regression, coverage and production build verification are required before release.
 
 ## Tech Stack
 
 | Area | Technologies |
 |---|---|
-| Frontend (planned) | Next.js App Router, JavaScript, React, Tailwind CSS, TanStack React Query, React Hook Form |
+| Frontend | Next.js App Router, JavaScript, React, Tailwind CSS, TanStack React Query, React Hook Form |
 | Backend | Next.js Route Handlers, PostgreSQL, Prisma ORM 6.12.0, custom session-based authentication, bcryptjs, Zod |
 | Rate limiting | Upstash Redis, `@upstash/redis`, `@upstash/ratelimit` |
-| Testing and quality | Vitest, V8 coverage, ESLint, Prettier; React Testing Library and Playwright for frontend testing |
+| Testing and quality | Vitest, V8 coverage, ESLint, Prettier; React Testing Library for component testing; Playwright for planned end-to-end testing |
 
-## Planned Features
+## Implemented and Planned Features
+
+Implemented:
 
 - Registration, login, logout and current-user authentication.
+- Protected dashboard shell and shared authentication UI.
+- Create Issue API with authenticated ownership and shared validation.
+- Centralized API error handling.
+
+Planned:
 - Private issue CRUD with ownership-based authorization.
 - Issue status and priority management, search, filtering and pagination.
 - Dashboard statistics and responsive, accessible UI.
-- Shared validation and centralized API error handling.
 
 ## Software Design Principles
 
@@ -105,7 +111,7 @@ npx prisma generate
 npm run dev
 ```
 
-Open http://localhost:3000. Authentication and issue functionality are not yet complete at this milestone.
+Open http://localhost:3000/register to create an account, or http://localhost:3000/login to sign in. Successful login redirects to `/issues`, the protected dashboard. The dashboard currently contains a shell; the issue creation interface and remaining issue management features are pending.
 
 ## Available Commands
 
@@ -117,6 +123,8 @@ Open http://localhost:3000. Authentication and issue functionality are not yet c
 | `npm run lint` | Run ESLint |
 | `npm test` | Run unit tests |
 | `npm run test:integration` | Run integration tests |
+| `npm run test:component` | Run React component tests |
+| `npm run test:component:coverage` | Generate component coverage |
 | `npx vitest` | Unit test watch mode |
 | `npx vitest run --coverage` | Generate unit coverage |
 
@@ -124,13 +132,13 @@ Open http://localhost:3000. Authentication and issue functionality are not yet c
 
 IssueFlow follows a feature-based modular monolith within one Next.js application. Frontend features, backend business modules, infrastructure, security and shared validation have separate responsibilities.
 
-Intended application flow:
+Application flow:
 
 ```text
-Frontend → React Query → API Route Handler
-                             ├── Authentication / authorization
-                             ├── Validation / CSRF / rate limiting
-                             └── Service Layer → Prisma → PostgreSQL
+Frontend → React Query → API client → API Route Handler → Controller
+                                                         ├── Authentication / authorization
+                                                         ├── Validation / CSRF / rate limiting
+                                                         └── Service → Repository → Prisma → PostgreSQL
                                       
 Rate limiting → Shared Redis client → Upstash Redis
 ```
@@ -149,17 +157,17 @@ Rate limiting → Shared Redis client → Upstash Redis
 | `server/security/csrf.js` | Trusted-origin checks for mutations |
 | `server/security/rate-limit.js` | Reusable Redis-backed rate limiting |
 
-Business services and route handlers will compose these utilities. Shared Zod schemas in `src/shared/schemas/` provide a single source of truth for validation. Backend validation and authorization remain mandatory regardless of frontend checks.
+Business services and controllers compose these utilities. Registration, login and issue creation use controller/service/repository layers. Current-user and logout controllers reuse session utilities directly; session utilities currently access Prisma without a separate repository. Shared Zod schemas in `src/shared/schemas/` provide a single source of truth for validation. Backend validation and authorization remain mandatory regardless of frontend checks.
 
 ### Rate Limiting
 
 The reusable `enforceRateLimit({ key, namespace, points, duration })` utility uses Upstash's fixed-window algorithm. Duration is expressed in seconds. Namespaces separate API policies, and SHA-256 hashes pseudonymize identifiers in Redis keys. Policies are supplied by server-side callers, not by clients.
 
-The utility rejects exceeded limits with HTTP 429 and Redis failures or SDK timeouts with HTTP 503 (fail closed). Fixed windows can permit bursts across window boundaries. Authentication route integration, trusted client identification and Retry-After handling remain pending. Redis is not the primary application database; dashboard caching is optional future work.
+The utility rejects exceeded limits with HTTP 429 and Redis failures or SDK timeouts with HTTP 503 (fail closed). Fixed windows can permit bursts across window boundaries. Registration permits 5 requests per 15-minute fixed window per client. Login permits 20 requests per client and 5 per normalized email per 15-minute window; valid-format successful and unsuccessful attempts count toward the account limit. Account-wide limits may cause temporary targeted lockouts. Client identity uses a validated Vercel-forwarded IP in production on Vercel, otherwise a shared fallback identity. Deployment-specific header trust, Retry-After handling and production configuration remain to be verified. Redis is not the primary application database; dashboard caching is optional future work.
 
 ## Database Design
 
-Target PostgreSQL models following removal of the obsolete RateLimit model:
+PostgreSQL models after removal of the obsolete RateLimit model:
 
 | Model | Responsibility |
 |---|---|
@@ -208,17 +216,45 @@ To run individual suites:
 ```bash
 npm run test:integration -- tests/integration/database.test.js
 npm run test:integration -- tests/integration/rate-limit.test.js
+npm run test:integration -- tests/integration/register.test.js
+npm run test:integration -- tests/integration/login.test.js
+npm run test:integration -- tests/integration/logout.test.js
+npm run test:integration -- tests/integration/create-issue.test.js
 ```
 
 Integration tests load the same local `.env` configuration. No separate `.env.test` or `issueflow_test` database is required. The PostgreSQL safety guard restricts the configured database to local `issueflow` with the public schema; database tests also verify the connected database name. Test records use unique identifiers and scoped cleanup. Redis tests use unique namespaces and expiring counters, without global flush operations.
 
 **Trade-off:** Sharing the development database reduces test isolation. Run integration tests only against disposable local development data and development Redis credentials, never production services. The PostgreSQL guard does not independently distinguish development and production Upstash databases. Fixed-window boundary timing and network availability can affect Redis integration tests.
 
+### Authentication API
+
+| Method | Endpoint | Success |
+|---|---|---|
+| POST | `/api/auth/register` | 201 with safe user data |
+| POST | `/api/auth/login` | 200 with safe user data and session cookie |
+| GET | `/api/auth/current-user` | 200 with authenticated user; 401 without a valid session |
+| POST | `/api/auth/logout` | 204 with no response body |
+| POST | `/api/issues` | 201 with newly created owner-scoped issue |
+
+Logout is idempotent and clears only the current session. State-changing endpoints check trusted origin. Registration does not automatically log the user in.
+
+### Logout verification
+
+```bash
+npx vitest run tests/unit/logout.controller.test.js
+npm run test:integration -- tests/integration/logout.test.js
+npm run test:component -- tests/component/auth/LogoutButton.test.jsx
+```
+
+Expected counts: 9 controller, 14 integration and 8 component tests. These are expected counts, not a verified latest passing report. Integration tests verify session deletion, old-token rejection, cookie options, isolation and CSRF. Component tests verify the API call, pending/error states, cancellation, private cache clearing and navigation. Actual cookie removal and browser history behavior require browser verification.
+
+Manual verification: sign in, open `/issues`, log out, verify HTTP 204, cookie removal and redirection to `/login`. Confirm the current-user endpoint returns 401, direct dashboard access redirects to login, the Back button does not expose private data, and another account can sign in without seeing the previous account's cached data. Check the current session row is deleted using Prisma Studio. Repeat with a second session to confirm it remains valid.
+
 ### Testing Strategy
 
 - Unit: isolated utilities, validation and business logic.
-- Integration: real PostgreSQL and Redis operations; API and authorization tests as routes are implemented.
-- Component: React rendering and interactions (planned).
+- Integration: real PostgreSQL and Redis operations; route-handler tests with mocked Next.js cookie context where necessary.
+- Component: React rendering and interactions using React Testing Library and Vitest.
 - End-to-end: complete user journeys with Playwright (planned).
 
 Generated coverage and test reports are excluded from version control. Actual passing counts and coverage must be obtained by running the current test suites.
@@ -235,21 +271,23 @@ Write tests, observe expected failures (RED), implement functionality (GREEN), v
 
 ## Security
 
-### Infrastructure implemented
+### Implemented security controls
 
 - Server-only validated environment configuration and strict shared authentication schemas.
 - Centralized error handling and generic unexpected-error responses.
 - bcrypt password hashing and verification, with bcrypt-compatible password byte limits.
 - Database-backed session utilities with hashed tokens, expiration, invalidation and HTTP-only cookies; secure cookies in production.
 - Trusted-origin CSRF utility for state-changing requests.
-- Redis-backed rate limiting utility with fail-closed handling.
+- Redis-backed rate limiting on registration and login with fail-closed handling.
+- Generic invalid-credentials responses and dummy bcrypt verification for unknown accounts to reduce timing differences.
+- Server-side protected dashboard and authenticated issue creation with explicit owner assignment.
+- Logout deletes the current database session, clears the cookie, cancels pending queries, clears the TanStack Query cache, and navigates to login using Next.js router replacement and refresh.
 
 ### Pending integration and audit
 
-- Wire validation, sessions, CSRF and rate limiting into actual authentication routes.
-- Ownership checks on every protected issue operation.
-- Trusted client identification, Retry-After handling and production Redis configuration.
-- Private frontend cache clearing on logout and end-to-end security verification.
+- Ownership checks on remaining issue operations.
+- Deployment-specific client identity trust, Retry-After handling and production Redis configuration.
+- Browser-level logout, history and private-state verification; full regression and security audit.
 
 ## Version Control
 
@@ -269,28 +307,30 @@ Git and GitHub are used with the main branch and meaningful conventional commits
 - [x] CSRF utility.
 - [x] Local integration test configuration.
 - [x] Upstash connection and reusable rate limiter implementation.
-- [ ] Verify complete unit and integration suites and obsolete RateLimit model removal.
+- [x] Remove obsolete RateLimit model through a new migration.
+- [ ] Verify complete current unit and integration suites.
 
 ### Backend functionality
 
-- [ ] Authentication service and register, login, logout, me APIs.
-- [ ] Shared issue schemas and CRUD APIs.
-- [ ] Ownership-based authorization.
+- [x] Authentication service and register, login, logout, current-user APIs (implementation).
+- [x] Create Issue schema and API (implementation).
+- [ ] Remaining issue CRUD APIs and ownership checks.
 - [ ] Search, filtering and pagination.
 - [ ] Dashboard statistics.
 - [ ] API integration tests and backend security audit.
 
 ### Frontend
 
-- [ ] Design tokens and reusable accessible UI components.
-- [ ] React Query provider and API client.
-- [ ] Authentication forms and protected dashboard.
+- [x] Design tokens and reusable UI components.
+- [x] React Query provider and API client.
+- [x] Authentication forms, protected dashboard shell and logout UI (implementation).
 - [ ] Issue management interface, filters, pagination and statistics.
 - [ ] Responsive UI, loading, empty and error states.
 
 ### Final Verification
 
-- [ ] Component and E2E tests.
+- [x] Authentication component test suites authored.
+- [ ] Latest authentication regression and browser/E2E verification.
 - [ ] Coverage, security, lint and production build verification.
 - [ ] API documentation and final setup instructions.
 - [ ] Production deployment.
@@ -311,9 +351,10 @@ issueFlow/
 │   │   │   ├── auth/
 │   │   │   └── issues/
 │   │   ├── globals.css
-│   │   ├── layout.js
-│   │   └── page.js
-│   ├── components/ui/
+│   │   └── layout.jsx
+│   ├── components/
+│   │   ├── ui/
+│   │   └── layout/
 │   ├── features/
 │   │   ├── auth/
 │   │   └── issues/
@@ -328,20 +369,33 @@ issueFlow/
 │   │   │   └── request.js
 │   │   ├── modules/
 │   │   │   ├── auth/
+│   │   │   │   ├── auth.controller.js
+│   │   │   │   ├── auth.service.js
+│   │   │   │   ├── auth.repository.js
 │   │   │   │   ├── password.js
 │   │   │   │   └── session.js
 │   │   │   └── issues/
+│   │   │       ├── issue.controller.js
+│   │   │       ├── issue.service.js
+│   │   │       └── issue.repository.js
 │   │   └── security/
+│   │       ├── client-identity.js
 │   │       ├── csrf.js
 │   │       └── rate-limit.js
 │   └── shared/
 │       ├── constants/
-│       └── schemas/auth.schema.js
+│       └── schemas/
+│           ├── auth.schema.js
+│           └── issue.schema.js
 ├── tests/
 │   ├── unit/
 │   ├── integration/
 │   │   ├── database.test.js
-│   │   └── rate-limit.test.js
+│   │   ├── rate-limit.test.js
+│   │   ├── register.test.js
+│   │   ├── login.test.js
+│   │   ├── logout.test.js
+│   │   └── create-issue.test.js
 │   ├── component/
 │   ├── e2e/
 │   └── helpers/
@@ -355,12 +409,13 @@ issueFlow/
 ├── .gitignore
 ├── vitest.config.mjs
 ├── vitest.integration.config.mjs
+├── vitest.component.config.mjs
 ├── package.json
 ├── package-lock.json
 └── README.md
 ```
 
-Some directories are planned and will be populated incrementally.
+This is a high-level structure; some directories remain planned and will be populated incrementally. The latest local repository contents have not been independently inspected.
 
 ## Deployment (Planned)
 
