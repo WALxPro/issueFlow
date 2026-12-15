@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.mjs"
+    "test:integration": "vitest run --config vitest.integration.config.mjs",
+    "test:component": "vitest run --config vitest.component.config.mjs",
+    "test:coverage": "vitest run --coverage",
+    "test:component:coverage": "vitest run --config vitest.component.config.mjs --coverage"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
