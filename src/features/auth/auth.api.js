@@ -20,3 +20,9 @@ export function getCurrentUserAccount({ signal } = {}) {
     signal,
   });
 }
+
+export function logoutAccount() {
+  return apiRequest("/api/auth/logout", {
+    method: "POST",
+  });
+}
