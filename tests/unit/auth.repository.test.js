@@ -10,6 +10,7 @@ const { prisma } = vi.hoisted(() => ({
   prisma: {
     user: {
       create: vi.fn(),
+      findUnique: vi.fn(),
     },
   },
 }));
@@ -18,7 +19,10 @@ vi.mock("@/server/db/prisma", () => ({
   default: prisma,
 }));
 
-import { createUser } from "@/server/modules/auth/auth.repository";
+import {
+  createUser,
+  findUserByEmail,
+} from "@/server/modules/auth/auth.repository";
 
 const userData = {
   name: "Ali Khan",
@@ -37,6 +41,10 @@ beforeEach(() => {
 
   prisma.user.create.mockResolvedValue(savedUser);
 });
+
+// ========================================
+// REGISTRATION REPOSITORY
+// ========================================
 
 describe("Authentication repository", () => {
   it("B07: creates a user with the supplied password hash", async () => {
@@ -86,6 +94,67 @@ describe("Authentication repository", () => {
 
     await expect(
       createUser(userData)
+    ).rejects.toBe(error);
+  });
+});
+
+// ========================================
+// LOGIN REPOSITORY
+// ========================================
+
+describe("Login repository", () => {
+  const email = userData.email;
+
+  const storedUser = {
+    ...savedUser,
+    passwordHash: userData.passwordHash,
+  };
+
+  it("B09: finds a user by email", async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(
+      storedUser
+    );
+
+    await findUserByEmail(email);
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: {
+        email,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        passwordHash: true,
+      },
+    });
+  });
+
+  it("B09: returns user credentials for verification", async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(
+      storedUser
+    );
+
+    expect(
+      await findUserByEmail(email)
+    ).toEqual(storedUser);
+  });
+
+  it("B10: returns null when the user does not exist", async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+
+    expect(
+      await findUserByEmail(email)
+    ).toBeNull();
+  });
+
+  it("propagates unexpected database errors", async () => {
+    const error = new Error("Database unavailable");
+
+    prisma.user.findUnique.mockRejectedValueOnce(error);
+
+    await expect(
+      findUserByEmail(email)
     ).rejects.toBe(error);
   });
 });

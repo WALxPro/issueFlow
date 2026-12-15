@@ -20,3 +20,7 @@ export async function createUser({
     },
   });
 }
+
+export async function findUserByEmail() {
+  throw new Error("Not implemented");
+}
