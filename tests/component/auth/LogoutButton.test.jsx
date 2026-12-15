@@ -19,17 +19,22 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 
-const { logoutAccount, navigate } = vi.hoisted(() => ({
-  logoutAccount: vi.fn(),
-  navigate: vi.fn(),
-}));
+const { logoutAccount, replace, refresh } =
+  vi.hoisted(() => ({
+    logoutAccount: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }));
 
 vi.mock("@/features/auth/auth.api", () => ({
   logoutAccount,
 }));
 
-vi.mock("@/features/auth/navigation", () => ({
-  navigateToLogin: navigate,
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    replace,
+    refresh,
+  }),
 }));
 
 import LogoutButton from "@/features/auth/components/LogoutButton";
@@ -49,9 +54,11 @@ function renderLogoutButton() {
   queryClient.setQueryData(
     ["auth", "current-user"],
     {
-      id: "user-123",
-      name: "Ali Khan",
-      email: "ali@example.com",
+      user: {
+        id: "user-123",
+        name: "Ali Khan",
+        email: "ali@example.com",
+      },
     }
   );
 
@@ -111,7 +118,8 @@ describe("Logout button", () => {
     );
 
     await waitFor(() => {
-      expect(logoutAccount).toHaveBeenCalledOnce();
+      expect(logoutAccount)
+        .toHaveBeenCalledOnce();
     });
   });
 
@@ -171,9 +179,11 @@ describe("Logout button", () => {
     );
 
     await waitFor(() => {
-      expect(cancelQueries).toHaveBeenCalledOnce();
+      expect(cancelQueries)
+        .toHaveBeenCalledOnce();
 
-      expect(clear).toHaveBeenCalledOnce();
+      expect(clear)
+        .toHaveBeenCalledOnce();
 
       expect(cancelQueries)
         .toHaveBeenCalledBefore(clear);
@@ -192,7 +202,13 @@ describe("Logout button", () => {
     );
 
     await waitFor(() => {
-      expect(navigate).toHaveBeenCalledOnce();
+      expect(replace)
+        .toHaveBeenCalledExactlyOnceWith(
+          "/login"
+        );
+
+      expect(refresh)
+        .toHaveBeenCalledOnce();
     });
   });
 
@@ -222,16 +238,23 @@ describe("Logout button", () => {
       })
     ).toBeDisabled();
 
+    expect(replace).not.toHaveBeenCalled();
+
     resolveRequest(null);
 
     await waitFor(() => {
-      expect(navigate).toHaveBeenCalledOnce();
+      expect(replace)
+        .toHaveBeenCalledExactlyOnceWith(
+          "/login"
+        );
     });
   });
 
   it("displays an error when logout fails", async () => {
     logoutAccount.mockRejectedValueOnce(
-      new Error("Unable to logout. Please try again.")
+      new Error(
+        "Unable to logout. Please try again."
+      )
     );
 
     const user = userEvent.setup();
@@ -250,7 +273,9 @@ describe("Logout button", () => {
       "Unable to logout. Please try again."
     );
 
-    expect(navigate).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("preserves cached data when logout fails", async () => {
@@ -280,6 +305,8 @@ describe("Logout button", () => {
       )
     ).toBeDefined();
 
-    expect(navigate).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
