@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   createUserIssue,
+  listUserIssues,
 } from "@/server/modules/issues/issue.service";
 
 import {
@@ -12,12 +13,18 @@ import {
   assertTrustedOrigin,
 } from "@/server/security/csrf";
 
-import { parseBody } from "@/server/http/request";
+import {
+  parseBody,
+} from "@/server/http/request";
 
-import { handleError } from "@/server/http/errors";
+import {
+  ApiError,
+  handleError,
+} from "@/server/http/errors";
 
 import {
   createIssueSchema,
+  listIssuesSchema,
 } from "@/shared/schemas/issue.schema";
 
 export async function createIssueController(request) {
@@ -57,6 +64,51 @@ export async function createIssueController(request) {
   }
 }
 
-export async function listIssuesController() {
-  throw new Error("Not implemented");
+export async function listIssuesController(request) {
+  try {
+    const user = await requireUser();
+
+    const searchParams = new URL(
+      request.url
+    ).searchParams;
+
+    const keys = new Set();
+
+    for (const key of searchParams.keys()) {
+      if (keys.has(key)) {
+        throw new ApiError(
+          400,
+          "BAD_REQUEST",
+          "Duplicate query parameters are not allowed"
+        );
+      }
+
+      keys.add(key);
+    }
+
+    const query = listIssuesSchema.parse(
+      Object.fromEntries(searchParams)
+    );
+
+    const result = await listUserIssues(
+      user.id,
+      query
+    );
+
+    return Response.json(result, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }
