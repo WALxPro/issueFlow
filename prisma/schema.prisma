@@ -58,8 +58,4 @@ model Issue {
   @@index([userId, createdAt, id])
 }
 
-model RateLimit {
-  key     String   @id
-  count   Int
-  resetAt DateTime @db.Timestamptz(3)
-}
+
