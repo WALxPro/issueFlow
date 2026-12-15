@@ -6,3 +6,10 @@ export function registerAccount(data) {
     body: data,
   });
 }
+
+export function loginAccount(data) {
+  return apiRequest("/api/auth/login", {
+    method: "POST",
+    body: data,
+  });
+}

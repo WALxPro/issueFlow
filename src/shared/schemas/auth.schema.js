@@ -4,6 +4,7 @@ const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
+  .min(1, "Email is required")
   .max(254)
   .pipe(z.email());
 
