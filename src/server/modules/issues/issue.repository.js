@@ -99,3 +99,7 @@ export async function listIssues(
     total,
   };
 }
+
+export async function findIssueById() {
+  throw new Error("Not implemented");
+}

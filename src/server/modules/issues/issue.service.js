@@ -44,3 +44,7 @@ export async function listUserIssues(
     },
   };
 }
+
+export async function getUserIssue() {
+  throw new Error("Not implemented");
+}

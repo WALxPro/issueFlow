@@ -112,3 +112,7 @@ export async function listIssuesController(request) {
     return response;
   }
 }
+
+export async function getIssueController() {
+  throw new Error("Not implemented");
+}
