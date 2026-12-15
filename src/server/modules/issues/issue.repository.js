@@ -24,10 +24,78 @@ export async function createIssue(
       priority,
       status: "OPEN",
     },
+
     select: issueSelect,
   });
 }
 
-export async function listIssues() {
-  throw new Error("Not implemented");
+function escapeSearchPattern(search) {
+  return search.replace(/[\\%_]/g, "\\$&");
+}
+
+export async function listIssues(
+  userId,
+  {
+    search,
+    status,
+    priority,
+    skip,
+    take,
+  }
+) {
+  if (
+    typeof userId !== "string" ||
+    !userId.trim()
+  ) {
+    throw new Error("User ID is required");
+  }
+
+  const where = {
+    userId,
+  };
+
+  if (search) {
+    where.title = {
+      contains: escapeSearchPattern(search),
+      mode: "insensitive",
+    };
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  if (priority) {
+    where.priority = priority;
+  }
+
+  const [issues, total] = await prisma.$transaction(
+    [
+      prisma.issue.findMany({
+        where,
+
+        select: issueSelect,
+
+        orderBy: [
+          { createdAt: "desc" },
+          { id: "desc" },
+        ],
+
+        skip,
+        take,
+      }),
+
+      prisma.issue.count({
+        where,
+      }),
+    ],
+    {
+      isolationLevel: "RepeatableRead",
+    }
+  );
+
+  return {
+    issues,
+    total,
+  };
 }
