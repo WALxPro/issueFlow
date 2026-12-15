@@ -29,3 +29,5 @@ export const createIssueSchema = z.strictObject({
   description: descriptionSchema,
   priority: issuePrioritySchema.default("MEDIUM"),
 });
+
+export const listIssuesSchema = z.strictObject({});
