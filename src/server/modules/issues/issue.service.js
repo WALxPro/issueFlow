@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   createIssue,
+  listIssues,
 } from "@/server/modules/issues/issue.repository";
 
 export async function createUserIssue(
@@ -15,6 +16,31 @@ export async function createUserIssue(
   });
 }
 
-export async function listUserIssues() {
-  throw new Error("Not implemented");
+export async function listUserIssues(
+  userId,
+  { search, status, priority, page, limit }
+) {
+  const skip = (page - 1) * limit;
+
+  const { issues, total } = await listIssues(
+    userId,
+    {
+      search,
+      status,
+      priority,
+      skip,
+      take: limit,
+    }
+  );
+
+  return {
+    issues,
+
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 }
