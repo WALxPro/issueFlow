@@ -14,3 +14,7 @@ export async function createUserIssue(
     priority,
   });
 }
+
+export async function listUserIssues() {
+  throw new Error("Not implemented");
+}
