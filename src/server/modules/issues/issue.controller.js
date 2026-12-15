@@ -56,3 +56,7 @@ export async function createIssueController(request) {
     return response;
   }
 }
+
+export async function listIssuesController() {
+  throw new Error("Not implemented");
+}
