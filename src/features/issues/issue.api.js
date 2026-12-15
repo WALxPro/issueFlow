@@ -7,6 +7,28 @@ export function createIssue(data) {
   });
 }
 
-export async function getIssues() {
-  throw new Error("Not implemented");
+export function getIssues(
+  { search, status, priority, page = 1, limit = 10 },
+  { signal } = {}
+) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search) {
+    params.set("search", search);
+  }
+
+  if (status) {
+    params.set("status", status);
+  }
+
+  if (priority) {
+    params.set("priority", priority);
+  }
+
+  return apiRequest(`/api/issues?${params.toString()}`, {
+    signal,
+  });
 }

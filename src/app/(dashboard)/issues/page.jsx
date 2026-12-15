@@ -1,10 +1,14 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
-import { FiClipboard } from "react-icons/fi";
-
-import { getCurrentUser } from "@/server/modules/auth/session";
+import {
+  getCurrentUser,
+} from "@/server/modules/auth/session";
 
 import CreateIssueDialog from "@/features/issues/components/CreateIssueDialog";
+import IssueList from "@/features/issues/components/IssueList";
+
+import LoadingState from "@/components/ui/LoadingState";
 
 export const metadata = {
   title: "Issues | IssueFlow",
@@ -36,28 +40,13 @@ export default async function IssuesPage() {
 
       </div>
 
-      <div className="rounded-card border border-border bg-surface p-8">
-
-        <div className="flex flex-col items-center py-8 text-center">
-
-          <div className="mb-4 flex size-14 items-center justify-center rounded-panel bg-surface-secondary text-text-secondary">
-            <FiClipboard
-              size={28}
-              aria-hidden="true"
-            />
-          </div>
-
-          <h2 className="text-component-title text-text-primary">
-            Your issue workspace
-          </h2>
-
-          <p className="mt-2 max-w-sm text-body text-text-secondary">
-            Create issues to organize and track your software tasks.
-          </p>
-
-        </div>
-
-      </div>
+      <Suspense
+        fallback={
+          <LoadingState message="Loading issues..." />
+        }
+      >
+        <IssueList />
+      </Suspense>
 
     </section>
   );

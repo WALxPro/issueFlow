@@ -116,11 +116,15 @@ describe("Issue list", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText("Open")
+      screen.getByText("Open", {
+        selector: "span[data-variant]",
+      })
     ).toHaveAttribute("data-variant", "info");
 
     expect(
-      screen.getByText("Medium")
+      screen.getByText("Medium", {
+        selector: "span[data-variant]",
+      })
     ).toHaveAttribute("data-variant", "warning");
   });
 
