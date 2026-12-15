@@ -41,3 +41,7 @@ export async function registerController(request) {
     return handleError(error);
   }
 }
+
+export async function loginController() {
+  throw new Error("Not implemented");
+}
