@@ -106,3 +106,8 @@ export async function loginController(request) {
     return handleError(error);
   }
 }
+
+
+export async function currentUserController() {
+  throw new Error("Not implemented");
+}
