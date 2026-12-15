@@ -134,3 +134,7 @@ export async function currentUserController() {
     return response;
   }
 }
+
+export async function logoutController() {
+  throw new Error("Not implemented");
+}
