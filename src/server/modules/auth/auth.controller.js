@@ -5,7 +5,10 @@ import {
   authenticateUser,
 } from "@/server/modules/auth/auth.service";
 
-import { createSession } from "@/server/modules/auth/session";
+import {
+  createSession,
+  requireUser,
+} from "@/server/modules/auth/session";
 
 import { assertTrustedOrigin } from "@/server/security/csrf";
 import { enforceRateLimit } from "@/server/security/rate-limit";
@@ -107,7 +110,27 @@ export async function loginController(request) {
   }
 }
 
-
 export async function currentUserController() {
-  throw new Error("Not implemented");
+  try {
+    const user = await requireUser();
+
+    return Response.json(
+      { user },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }

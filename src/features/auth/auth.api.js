@@ -13,3 +13,10 @@ export function loginAccount(data) {
     body: data,
   });
 }
+
+export function getCurrentUserAccount({ signal } = {}) {
+  return apiRequest("/api/auth/current-user", {
+    method: "GET",
+    signal,
+  });
+}
