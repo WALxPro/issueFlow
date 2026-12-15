@@ -29,3 +29,7 @@ export async function registerUser({
     throw error;
   }
 }
+
+export async function authenticateUser() {
+  throw new Error("Not implemented");
+}
