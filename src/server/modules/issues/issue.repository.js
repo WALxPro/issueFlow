@@ -100,6 +100,30 @@ export async function listIssues(
   };
 }
 
-export async function findIssueById() {
-  throw new Error("Not implemented");
+export async function findIssueById(
+  userId,
+  issueId
+) {
+  if (
+    typeof userId !== "string" ||
+    !userId.trim()
+  ) {
+    throw new Error("User ID is required");
+  }
+
+  if (
+    typeof issueId !== "string" ||
+    !issueId.trim()
+  ) {
+    throw new Error("Issue ID is required");
+  }
+
+  return prisma.issue.findFirst({
+    where: {
+      id: issueId,
+      userId,
+    },
+
+    select: issueSelect,
+  });
 }

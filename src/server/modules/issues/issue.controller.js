@@ -3,6 +3,7 @@ import "server-only";
 import {
   createUserIssue,
   listUserIssues,
+  getUserIssue,
 } from "@/server/modules/issues/issue.service";
 
 import {
@@ -25,6 +26,7 @@ import {
 import {
   createIssueSchema,
   listIssuesSchema,
+  issueIdSchema,
 } from "@/shared/schemas/issue.schema";
 
 export async function createIssueController(request) {
@@ -113,6 +115,39 @@ export async function listIssuesController(request) {
   }
 }
 
-export async function getIssueController() {
-  throw new Error("Not implemented");
+export async function getIssueController(
+  request,
+  { params }
+) {
+  try {
+    const user = await requireUser();
+
+    const { id } = await params;
+
+    const issueId = issueIdSchema.parse(id);
+
+    const issue = await getUserIssue(
+      user.id,
+      issueId
+    );
+
+    return Response.json(
+      { issue },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }

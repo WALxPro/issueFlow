@@ -3,7 +3,10 @@ import "server-only";
 import {
   createIssue,
   listIssues,
+  findIssueById,
 } from "@/server/modules/issues/issue.repository";
+
+import { ApiError } from "@/server/http/errors";
 
 export async function createUserIssue(
   userId,
@@ -45,6 +48,22 @@ export async function listUserIssues(
   };
 }
 
-export async function getUserIssue() {
-  throw new Error("Not implemented");
+export async function getUserIssue(
+  userId,
+  issueId
+) {
+  const issue = await findIssueById(
+    userId,
+    issueId
+  );
+
+  if (!issue) {
+    throw new ApiError(
+      404,
+      "NOT_FOUND",
+      "Issue not found"
+    );
+  }
+
+  return issue;
 }

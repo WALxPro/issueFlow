@@ -85,3 +85,12 @@ export const listIssuesSchema = z.strictObject({
 
   limit: limitSchema,
 });
+
+export const issueIdSchema = z
+  .string()
+  .min(1, "Issue ID is required")
+  .max(100, "Invalid issue ID")
+  .regex(
+    /^[a-zA-Z0-9_-]+$/,
+    "Invalid issue ID"
+  );
