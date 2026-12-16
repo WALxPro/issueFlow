@@ -5,11 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
-import Textarea from "@/components/ui/Textarea";
-import Select from "@/components/ui/Select";
-import FormField from "@/components/ui/FormField";
 import Alert from "@/components/ui/Alert";
+
+import IssueFormFields from "@/features/issues/components/IssueFormFields";
 
 import { useCreateIssue } from "@/features/issues/hooks/useCreateIssue";
 
@@ -88,80 +86,12 @@ export default function CreateIssueForm({
               </Alert>
             )}
 
-            <FormField
-              label="Title"
-              htmlFor="create-issue-title"
-              required
-              hint="Maximum 120 characters."
-              error={errors.title?.message}
-            >
-              <Input
-                id="create-issue-title"
-                placeholder="Enter issue title"
-                required
-                disabled={isBusy}
-                invalid={!!errors.title}
-                aria-describedby={
-                  errors.title
-                    ? "create-issue-title-error"
-                    : "create-issue-title-hint"
-                }
-                {...register("title")}
-              />
-            </FormField>
-
-            <FormField
-              label="Description"
-              htmlFor="create-issue-description"
-              hint="Optional. Maximum 2000 characters."
-              error={errors.description?.message}
-            >
-              <Textarea
-                id="create-issue-description"
-                placeholder="Describe the issue..."
-                rows={4}
-                disabled={isBusy}
-                invalid={!!errors.description}
-                aria-describedby={
-                  errors.description
-                    ? "create-issue-description-error"
-                    : "create-issue-description-hint"
-                }
-                {...register("description")}
-              />
-            </FormField>
-
-            <FormField
-              label="Priority"
-              htmlFor="create-issue-priority"
-              required
-              error={errors.priority?.message}
-            >
-              <Select
-                id="create-issue-priority"
-                required
-                disabled={isBusy}
-                invalid={!!errors.priority}
-                aria-describedby={
-                  errors.priority
-                    ? "create-issue-priority-error"
-                    : undefined
-                }
-                {...register("priority")}
-              >
-                <option value="LOW">
-                  Low
-                </option>
-
-                <option value="MEDIUM">
-                  Medium
-                </option>
-
-                <option value="HIGH">
-                  High
-                </option>
-              </Select>
-            </FormField>
+            <IssueFormFields
+              idPrefix="create-issue"
+              register={register}
+              errors={errors}
+              disabled={isBusy}
+            />
 
             <Alert variant="info">
               New issues are created with Open status.

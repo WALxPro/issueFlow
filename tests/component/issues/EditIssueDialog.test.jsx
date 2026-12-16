@@ -354,21 +354,26 @@ describe("Edit issue dialog", () => {
   });
 
   it("cancels without calling the update API", async () => {
-    const user = userEvent.setup();
+  const user = userEvent.setup();
 
-    const { onClose } = renderDialog();
+  const { onClose } = renderDialog();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Cancel",
-      })
-    );
-
-    expect(onClose).toHaveBeenCalledOnce();
-
-    expect(updateIssue)
-      .not.toHaveBeenCalled();
+  // Wait until the actual edit form has loaded.
+  await screen.findByRole("textbox", {
+    name: /title/i,
   });
+
+  await user.click(
+    screen.getByRole("button", {
+      name: "Cancel",
+      exact: true,
+    })
+  );
+
+  expect(onClose).toHaveBeenCalledOnce();
+
+  expect(updateIssue).not.toHaveBeenCalled();
+});
 
   it("preserves form values after API failure", async () => {
     updateIssue.mockRejectedValueOnce(

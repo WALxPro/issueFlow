@@ -1,5 +1,6 @@
 import {
   FiEye,
+  FiEdit2,
   FiTrash2,
 } from "react-icons/fi";
 
@@ -18,6 +19,7 @@ import {
 export default function IssueTable({
   issues,
   onView,
+  onEdit,
   onDelete,
 }) {
   return (
@@ -86,8 +88,21 @@ export default function IssueTable({
                     size={16}
                     aria-hidden="true"
                   />
-
                   View
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Edit ${issue.title}`}
+                  onClick={() => onEdit(issue.id)}
+                >
+                  <FiEdit2
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  Edit
                 </Button>
 
                 <Button
@@ -102,7 +117,6 @@ export default function IssueTable({
                     size={16}
                     aria-hidden="true"
                   />
-
                   Delete
                 </Button>
 

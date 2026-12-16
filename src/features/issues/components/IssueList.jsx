@@ -14,6 +14,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import IssueFilters from "@/features/issues/components/IssueFilters";
 import IssueTable from "@/features/issues/components/IssueTable";
 import ViewIssueDialog from "@/features/issues/components/ViewIssueDialog";
+import EditIssueDialog from "@/features/issues/components/EditIssueDialog";
 import DeleteIssueDialog from "@/features/issues/components/DeleteIssueDialog";
 
 import {
@@ -66,6 +67,15 @@ export default function IssueList() {
     });
   }
 
+  function handleEdit(issueId) {
+    setSuccessMessage("");
+
+    setActiveDialog({
+      type: "edit",
+      issueId,
+    });
+  }
+
   function handleDelete(issue) {
     setSuccessMessage("");
 
@@ -77,6 +87,14 @@ export default function IssueList() {
 
   function handleClose() {
     setActiveDialog(null);
+  }
+
+  function handleUpdateSuccess() {
+    handleClose();
+
+    setSuccessMessage(
+      "Issue updated successfully."
+    );
   }
 
   function handleDeleteSuccess() {
@@ -164,6 +182,7 @@ export default function IssueList() {
       <IssueTable
         issues={issues}
         onView={handleView}
+        onEdit={handleEdit}
         onDelete={handleDelete}
       />
     );
@@ -216,6 +235,15 @@ export default function IssueList() {
           key={activeDialog.issueId}
           issueId={activeDialog.issueId}
           onClose={handleClose}
+        />
+      )}
+
+      {activeDialog?.type === "edit" && (
+        <EditIssueDialog
+          key={activeDialog.issueId}
+          issueId={activeDialog.issueId}
+          onClose={handleClose}
+          onSuccess={handleUpdateSuccess}
         />
       )}
 

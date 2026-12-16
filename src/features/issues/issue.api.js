@@ -59,6 +59,12 @@ export function deleteIssue(issueId) {
   );
 }
 
-export async function updateIssue() {
-  throw new Error("Not implemented");
+export function updateIssue(issueId, data) {
+  return apiRequest(
+    `/api/issues/${encodeURIComponent(issueId)}`,
+    {
+      method: "PATCH",
+      body: data,
+    }
+  );
 }
