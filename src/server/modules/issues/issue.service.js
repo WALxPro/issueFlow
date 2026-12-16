@@ -86,3 +86,7 @@ export async function deleteUserIssue(
     );
   }
 }
+
+export async function updateUserIssue() {
+  throw new Error("Not implemented");
+}

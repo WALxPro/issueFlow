@@ -94,3 +94,5 @@ export const issueIdSchema = z
     /^[a-zA-Z0-9_-]+$/,
     "Invalid issue ID"
   );
+
+  export const updateIssueSchema = z.never();

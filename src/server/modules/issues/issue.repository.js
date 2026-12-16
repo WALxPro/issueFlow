@@ -155,3 +155,7 @@ export async function deleteIssue(
 
   return result.count === 1;
 }
+
+export async function updateIssue() {
+  throw new Error("Not implemented");
+}
