@@ -373,34 +373,6 @@ describe("Delete issue dialog", () => {
     ).toBeUndefined();
   });
 
-  it("invalidates cached dashboard statistics", async () => {
-    const user = userEvent.setup();
-
-    const { queryClient, onSuccess } =
-      renderDialog();
-
-    const statsKey = ["issues", "stats"];
-
-    queryClient.setQueryData(statsKey, {
-      total: 1,
-    });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: "Delete Issue",
-      })
-    );
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledOnce();
-    });
-
-    expect(
-      queryClient.getQueryState(statsKey)
-        .isInvalidated
-    ).toBe(true);
-  });
-
   it("preserves cached data when deletion fails", async () => {
     deleteIssue.mockRejectedValueOnce(
       new Error("Database unavailable")

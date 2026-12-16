@@ -35,15 +35,9 @@ export function useUpdateIssue() {
         response
       );
 
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["issues", "list"],
-        }),
-
-        queryClient.invalidateQueries({
-          queryKey: ["issues", "stats"],
-        }),
-      ]);
+      await queryClient.invalidateQueries({
+        queryKey: ["issues", "list"],
+      });
     },
   });
 }

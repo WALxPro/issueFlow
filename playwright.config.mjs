@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 import "./tests/helpers/test-env.mjs";
@@ -27,6 +28,9 @@ if (process.env.APP_URL !== APP_URL) {
     "APP_URL must be http://localhost:3000 for E2E testing."
   );
 }
+
+process.env.ISSUEFLOW_E2E_TEST_RUN = "1";
+process.env.ISSUEFLOW_TEST_RUN_ID = randomUUID();
 
 export default defineConfig({
   testDir: "./tests/e2e",

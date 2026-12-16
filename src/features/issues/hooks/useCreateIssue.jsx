@@ -19,7 +19,7 @@ export function useCreateIssue() {
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["issues"],
+        queryKey: ["issues", "list"],
       });
     },
   });

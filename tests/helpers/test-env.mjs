@@ -4,6 +4,7 @@ delete process.env.DATABASE_URL;
 delete process.env.APP_URL;
 delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
+delete process.env.ISSUEFLOW_TEST_REDIS_NON_PRODUCTION;
 
 loadEnvFile(".env");
 
@@ -31,5 +32,11 @@ if (
 ) {
   throw new Error(
     "Integration tests must use the local issueflow database"
+  );
+}
+
+if (process.env.ISSUEFLOW_TEST_REDIS_NON_PRODUCTION !== "1") {
+  throw new Error(
+    "Verify that .env uses a non-production Upstash Redis database, then set ISSUEFLOW_TEST_REDIS_NON_PRODUCTION=1 in .env before running integration or E2E tests."
   );
 }

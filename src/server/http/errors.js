@@ -1,5 +1,6 @@
 import "server-only";
 import { ZodError } from "zod";
+import { unstable_rethrow } from "next/navigation";
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -12,6 +13,8 @@ export class ApiError extends Error {
 }
 
 export function handleError(error) {
+  unstable_rethrow(error);
+
   if (error instanceof ApiError) {
     return Response.json(
       {

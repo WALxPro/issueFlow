@@ -35,6 +35,12 @@ const replace = vi
 
 import LogoutButton from "@/features/auth/components/LogoutButton";
 
+const issueListKey = [
+  "issues",
+  "list",
+  { page: 1 },
+];
+
 function renderLogoutButton() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -59,21 +65,13 @@ function renderLogoutButton() {
   );
 
   queryClient.setQueryData(
-    ["issues"],
+    issueListKey,
     [
       {
         id: "issue-123",
         title: "Private issue",
       },
     ]
-  );
-
-  queryClient.setQueryData(
-    ["issues", "stats"],
-    {
-      total: 1,
-      open: 1,
-    }
   );
 
   render(
@@ -140,13 +138,7 @@ describe("Logout button", () => {
       ).toBeUndefined();
 
       expect(
-        queryClient.getQueryData(["issues"])
-      ).toBeUndefined();
-
-      expect(
-        queryClient.getQueryData(
-          ["issues", "stats"]
-        )
+        queryClient.getQueryData(issueListKey)
       ).toBeUndefined();
 
       expect(
@@ -289,7 +281,7 @@ it("redirects to login after successful logout", async () => {
     await screen.findByRole("alert");
 
     expect(
-      queryClient.getQueryData(["issues"])
+      queryClient.getQueryData(issueListKey)
     ).toBeDefined();
 
     expect(

@@ -369,7 +369,7 @@ describe("Create issue dialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("invalidates issue queries after successful creation", async () => {
+  it("invalidates issue lists after successful creation", async () => {
     const user = userEvent.setup();
 
     const queryClient = renderCreateIssueDialog();
@@ -394,7 +394,7 @@ describe("Create issue dialog", () => {
 
     await waitFor(() => {
       expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: ["issues"],
+        queryKey: ["issues", "list"],
       });
     });
   });

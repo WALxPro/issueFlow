@@ -4,6 +4,7 @@ import {
   expect,
   vi,
   beforeEach,
+  afterEach,
 } from "vitest";
 
 const {
@@ -47,6 +48,9 @@ const policy = {
   duration: 900,
 };
 
+const testRunId =
+  "4e3454c0-f024-4db4-b781-5b1017acbd48";
+
 beforeEach(() => {
   vi.resetAllMocks();
 
@@ -65,6 +69,10 @@ beforeEach(() => {
     reset: Date.now() + 900000,
     pending: Promise.resolve(),
   });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("B13: Upstash reusable rate limiting", () => {
@@ -95,6 +103,81 @@ describe("B13: Upstash reusable rate limiting", () => {
         timeout: 3000,
       })
     );
+  });
+
+  it("uses a run-specific namespace for integration tests", async () => {
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv(
+      "ISSUEFLOW_INTEGRATION_TEST_RUN",
+      "1"
+    );
+    vi.stubEnv("ISSUEFLOW_TEST_RUN_ID", testRunId);
+
+    await enforceRateLimit(policy);
+
+    expect(Ratelimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prefix: `issueflow:test:${testRunId}:auth:login`,
+      })
+    );
+  });
+
+  it("uses a run-specific namespace for local E2E tests", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("ISSUEFLOW_E2E_TEST_RUN", "1");
+    vi.stubEnv("ISSUEFLOW_TEST_RUN_ID", testRunId);
+
+    await enforceRateLimit(policy);
+
+    expect(Ratelimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prefix: `issueflow:test:${testRunId}:auth:login`,
+      })
+    );
+  });
+
+  it("does not apply test namespaces in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "https://issueflow.example");
+    vi.stubEnv("ISSUEFLOW_TEST_RUN_ID", testRunId);
+    vi.stubEnv("ISSUEFLOW_E2E_TEST_RUN", "");
+    vi.stubEnv("ISSUEFLOW_INTEGRATION_TEST_RUN", "");
+
+    await enforceRateLimit(policy);
+
+    expect(Ratelimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prefix: "issueflow:auth:login",
+      })
+    );
+  });
+
+  it("fails closed for an invalid test runtime", async () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(
+      "ISSUEFLOW_INTEGRATION_TEST_RUN",
+      "1"
+    );
+    vi.stubEnv("ISSUEFLOW_TEST_RUN_ID", testRunId);
+
+    try {
+      await expect(
+        enforceRateLimit(policy)
+      ).rejects.toMatchObject({
+        status: 503,
+        code: "SERVICE_UNAVAILABLE",
+      });
+
+      expect(Ratelimit).not.toHaveBeenCalled();
+      expect(limit).not.toHaveBeenCalled();
+    } finally {
+      logger.mockRestore();
+    }
   });
 
   it("hashes identifiers before accessing Redis", async () => {
@@ -137,6 +220,56 @@ describe("B13: Upstash reusable rate limiting", () => {
       status: 503,
       code: "SERVICE_UNAVAILABLE",
     });
+  });
+
+  it("logs safe diagnostics when the Redis command fails", async () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const error = new Error(
+      "token=secret ali@example.com"
+    );
+    error.code = "ECONNRESET";
+    error.status = 503;
+    error.cause = Object.assign(
+      new Error("redis endpoint details"),
+      { code: "ETIMEDOUT" }
+    );
+
+    limit.mockRejectedValueOnce(error);
+
+    try {
+      await expect(
+        enforceRateLimit(policy)
+      ).rejects.toMatchObject({
+        status: 503,
+        code: "SERVICE_UNAVAILABLE",
+      });
+
+      expect(logger).toHaveBeenCalledWith(
+        "Rate limiting service unavailable",
+        {
+          stage: "limit",
+          errorName: "Error",
+          errorCode: "ECONNRESET",
+          httpStatus: 503,
+          causeCode: "ETIMEDOUT",
+        }
+      );
+
+      const logOutput = JSON.stringify(
+        logger.mock.calls
+      );
+      expect(logOutput).not.toContain("secret");
+      expect(logOutput).not.toContain(
+        "ali@example.com"
+      );
+      expect(logOutput).not.toContain(
+        "redis endpoint details"
+      );
+    } finally {
+      logger.mockRestore();
+    }
   });
 
   it("returns 503 when Redis initialization fails", async () => {

@@ -1,5 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { defineConfig } from "vitest/config";
 import baseConfig from "./vitest.config.mjs";
+
+process.env.ISSUEFLOW_INTEGRATION_TEST_RUN = "1";
+process.env.ISSUEFLOW_TEST_RUN_ID = randomUUID();
 
 export default defineConfig({
   ...baseConfig,

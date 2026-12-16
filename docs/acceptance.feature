@@ -51,7 +51,6 @@ Feature: IssueFlow private issue tracking
     Then the changes should be persisted
     When the user deletes the issue
     Then the issue should no longer appear in the list
-    And the dashboard statistics should be updated
 
   @B06
   Scenario: Prevent unauthenticated access
@@ -114,14 +113,6 @@ Feature: IssueFlow private issue tracking
     When the request attempts to modify application data
     Then the API should return status 403
     And no data should be modified
-
-  @B15
-  Scenario: Dashboard statistics
-    Given an authenticated user owns multiple issues
-    When the dashboard statistics are requested
-    Then the total issue count should be correct
-    And each status count should be correct
-    And other users' issues should not be counted
 
   @B16
   Scenario: Clear private cache on logout

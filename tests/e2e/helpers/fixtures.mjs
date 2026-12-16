@@ -1,3 +1,4 @@
+
 import { test as base, expect } from "@playwright/test";
 
 import { PrismaClient } from "@prisma/client";
@@ -22,11 +23,11 @@ export function createCredentials() {
 
 export const test = base.extend({
   db: [
-    async ({}, use) => {
+    async ({}, provide) => {
       const prisma = new PrismaClient();
 
       try {
-        await use(prisma);
+        await provide(prisma);
       } finally {
         await prisma.$disconnect();
       }
@@ -36,7 +37,7 @@ export const test = base.extend({
     },
   ],
 
-  accountFactory: async ({ db }, use) => {
+  accountFactory: async ({ db }, provide) => {
     const createdIds = [];
 
     async function createAccount() {
@@ -64,7 +65,7 @@ export const test = base.extend({
     }
 
     try {
-      await use(createAccount);
+      await provide(createAccount);
     } finally {
       if (createdIds.length > 0) {
         await db.user.deleteMany({
@@ -78,15 +79,15 @@ export const test = base.extend({
     }
   },
 
-  account: async ({ accountFactory }, use) => {
+  account: async ({ accountFactory }, provide) => {
     const account = await accountFactory();
 
-    await use(account);
+    await provide(account);
   },
 
   authenticatedPage: async (
     { page, db, account },
-    use
+    provide
   ) => {
     const token = randomBytes(32).toString("hex");
 
@@ -120,7 +121,7 @@ export const test = base.extend({
       },
     ]);
 
-    await use(page);
+    await provide(page);
   },
 });
 

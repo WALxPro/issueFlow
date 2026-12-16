@@ -87,4 +87,13 @@ describe("Centralized API error handling", () => {
       logger.mockRestore();
     }
   });
+
+  it("rethrows Next.js prerender control-flow errors", () => {
+    const error = new Error(
+      "Route needs to bail out of prerendering"
+    );
+    error.digest = "NEXT_PRERENDER_INTERRUPTED";
+
+    expect(() => handleError(error)).toThrow(error);
+  });
 });

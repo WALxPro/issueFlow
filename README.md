@@ -58,6 +58,17 @@ UPSTASH_REDIS_REST_TOKEN="YOUR_REST_TOKEN"
 
 Use `copy .env.example .env` on Windows Command Prompt, or `cp .env.example .env` on Linux/macOS. Never commit `.env` or expose secrets through `NEXT_PUBLIC_` variables.
 
+### Test Redis isolation
+
+Integration and E2E tests use the Redis credentials in `.env` and a unique
+rate-limit key prefix per test run. The prefix is enabled only by the test
+configs; production retains the `issueflow:<policy>` prefix. Test namespaces
+isolate counters, not Redis databases, so first verify that `DATABASE_URL`
+and the Upstash endpoint in `.env` are non-production resources. The test
+setup enforces the local `issueflow` database and requires
+`ISSUEFLOW_TEST_REDIS_NON_PRODUCTION=1` in `.env` as an explicit confirmation
+before running integration or E2E tests. Tests never flush Redis.
+
 ### 4. Apply migrations and run the app
 
 ```bash
@@ -161,3 +172,29 @@ npx prisma migrate status
 ## Deployment
 
 The intended deployment is Vercel for the Next.js app, a managed PostgreSQL provider, and Upstash Redis. Set production values for `APP_URL`, `DATABASE_URL`, and the Upstash credentials, apply migrations to the target database, and run the production build and test suites before release.
+
+### Trusted Client Identity and Rate Limiting
+
+#### Local development
+
+Local requests use the shared `unknown-client` identity. Registration allows 5 requests per 15 minutes; login allows 20 requests per 15 minutes for that client identity, plus an independent 5-attempt limit per 15 minutes for each normalized email. Local browsers and clients share the client counter, so HTTP 429 responses after a limit is reached are expected.
+
+#### Vercel deployment
+
+Vercel is the intended production host. The app trusts `x-vercel-forwarded-for` only when `NODE_ENV=production` and `VERCEL=1`, and accepts only a valid IPv4 or IPv6 address. Other IP headers are ignored. If the trusted header is missing or invalid, requests use the shared `unknown-client` fallback.
+
+Enable Vercel system environment variables, verify the trusted header is available at runtime and that traffic follows the expected Vercel ingress, and verify client identification before production release. Use separate Redis resources for Preview and Production.
+
+Rate-limit identifiers are hashed with SHA-256, and Redis failures remain fail-closed. Integration and E2E tests use isolated, run-specific namespaces; see [Test Redis isolation](#test-redis-isolation). Arbitrary self-hosted and reverse-proxy environments are outside the current project scope.
+
+### HTTP security headers
+
+Next.js applies `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, and `Permissions-Policy` to application and API responses.
+HSTS is not set by the app because the deployed HTTPS edge and its HSTS policy
+have not been verified; confirm the hosting configuration before enabling it.
+
+A strict nonce-based CSP is deferred: Next.js requires dynamic rendering for
+nonces, which conflicts with the app's Cache Components and Partial
+Prerendering static shell. A weaker inline-script policy would not provide
+meaningful protection.

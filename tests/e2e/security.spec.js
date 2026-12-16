@@ -6,6 +6,73 @@ import { createHash } from "node:crypto";
 const APP_URL = "http://localhost:3000";
 
 test.describe("Security E2E", () => {
+  test("sets browser security headers on pages and API responses", async ({
+    page,
+  }) => {
+    const browserErrors = [];
+    const assetErrors = [];
+    const loadedAssetTypes = new Set();
+
+    page.on("pageerror", (error) => {
+      browserErrors.push(error.message);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        browserErrors.push(message.text());
+      }
+    });
+    page.on("response", (response) => {
+      const request = response.request();
+      const pathname = new URL(response.url()).pathname;
+
+      if (pathname.startsWith("/_next/static/")) {
+        loadedAssetTypes.add(request.resourceType());
+
+        if (response.status() >= 400) {
+          assetErrors.push(`${response.status()} ${pathname}`);
+        }
+      }
+    });
+
+    const expectedHeaders = {
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "permissions-policy":
+        "camera=(), microphone=(), geolocation=()",
+    };
+
+    const pageResponse = await page.goto("/login");
+
+    expect(pageResponse.status()).toBe(200);
+    await expect(
+      page.getByRole("heading", { name: /welcome back/i })
+    ).toBeVisible();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+
+    const pageHeaders = pageResponse.headers();
+    for (const [name, value] of Object.entries(expectedHeaders)) {
+      expect(pageHeaders[name]).toBe(value);
+    }
+    expect(assetErrors).toEqual([]);
+    expect(browserErrors).toEqual([]);
+    expect([...loadedAssetTypes]).toEqual(
+      expect.arrayContaining(["script", "stylesheet", "font"])
+    );
+
+    const apiResponse = await page.request.get(
+      "/api/auth/current-user"
+    );
+
+    expect(apiResponse.status()).toBe(401);
+    const apiHeaders = apiResponse.headers();
+    for (const [name, value] of Object.entries(expectedHeaders)) {
+      expect(apiHeaders[name]).toBe(value);
+    }
+  });
+
   test("B04: lists only the authenticated user's issues", async ({
     authenticatedPage: page,
     account,
