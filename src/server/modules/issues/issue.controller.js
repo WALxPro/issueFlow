@@ -5,6 +5,7 @@ import {
   listUserIssues,
   getUserIssue,
   deleteUserIssue,
+  updateUserIssue,
 } from "@/server/modules/issues/issue.service";
 
 import {
@@ -28,6 +29,7 @@ import {
   createIssueSchema,
   listIssuesSchema,
   issueIdSchema,
+  updateIssueSchema,
 } from "@/shared/schemas/issue.schema";
 
 export async function createIssueController(request) {
@@ -189,6 +191,47 @@ export async function deleteIssueController(
   }
 }
 
-export async function updateIssueController() {
-  throw new Error("Not implemented");
+export async function updateIssueController(
+  request,
+  { params }
+) {
+  try {
+    assertTrustedOrigin(request);
+
+    const user = await requireUser();
+
+    const { id } = await params;
+
+    const issueId = issueIdSchema.parse(id);
+
+    const data = await parseBody(
+      request,
+      updateIssueSchema
+    );
+
+    const issue = await updateUserIssue(
+      user.id,
+      issueId,
+      data
+    );
+
+    return Response.json(
+      { issue },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }

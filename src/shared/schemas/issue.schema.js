@@ -95,4 +95,23 @@ export const issueIdSchema = z
     "Invalid issue ID"
   );
 
-  export const updateIssueSchema = z.never();
+  export const updateIssueSchema = z
+  .strictObject({
+    title: titleSchema.optional(),
+
+    description: descriptionSchema,
+
+    status: issueStatusSchema.optional(),
+
+    priority: issuePrioritySchema.optional(),
+  })
+  .refine(
+    (data) =>
+      Object.values(data).some(
+        (value) => value !== undefined
+      ),
+    {
+      message:
+        "At least one field must be provided",
+    }
+  );

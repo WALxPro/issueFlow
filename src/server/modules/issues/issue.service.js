@@ -5,6 +5,7 @@ import {
   listIssues,
   findIssueById,
   deleteIssue,
+  updateIssue,
 } from "@/server/modules/issues/issue.repository";
 
 import { ApiError } from "@/server/http/errors";
@@ -87,6 +88,43 @@ export async function deleteUserIssue(
   }
 }
 
-export async function updateUserIssue() {
-  throw new Error("Not implemented");
+export async function updateUserIssue(
+  userId,
+  issueId,
+  data
+) {
+  const changes = {};
+
+  if (data.title !== undefined) {
+    changes.title = data.title;
+  }
+
+  if (data.description !== undefined) {
+    changes.description =
+      data.description.trim() || null;
+  }
+
+  if (data.status !== undefined) {
+    changes.status = data.status;
+  }
+
+  if (data.priority !== undefined) {
+    changes.priority = data.priority;
+  }
+
+  const issue = await updateIssue(
+    userId,
+    issueId,
+    changes
+  );
+
+  if (!issue) {
+    throw new ApiError(
+      404,
+      "NOT_FOUND",
+      "Issue not found"
+    );
+  }
+
+  return issue;
 }

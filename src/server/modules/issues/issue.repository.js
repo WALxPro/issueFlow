@@ -156,6 +156,41 @@ export async function deleteIssue(
   return result.count === 1;
 }
 
-export async function updateIssue() {
-  throw new Error("Not implemented");
+export async function updateIssue(
+  userId,
+  issueId,
+  data
+) {
+  if (
+    typeof userId !== "string" ||
+    !userId.trim()
+  ) {
+    throw new Error("User ID is required");
+  }
+
+  if (
+    typeof issueId !== "string" ||
+    !issueId.trim()
+  ) {
+    throw new Error("Issue ID is required");
+  }
+
+  try {
+    return await prisma.issue.update({
+      where: {
+        id: issueId,
+        userId,
+      },
+
+      data,
+
+      select: issueSelect,
+    });
+  } catch (error) {
+    if (error?.code === "P2025") {
+      return null;
+    }
+
+    throw error;
+  }
 }
