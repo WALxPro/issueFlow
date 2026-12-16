@@ -69,11 +69,20 @@ describe("Centralized API error handling", () => {
       .mockImplementation(() => {});
 
     try {
-      const error = new Error(
-        "Sensitive database information"
+      const error = new TypeError(
+        "DATABASE_URL=postgres://secret"
       );
+      error.code = "P1001";
 
       const response = handleError(error);
+
+      expect(logger).toHaveBeenCalledExactlyOnceWith(
+        "Unexpected API error",
+        {
+          errorName: "TypeError",
+          errorCode: "P1001",
+        }
+      );
 
       expect(response.status).toBe(500);
 
@@ -83,17 +92,128 @@ describe("Centralized API error handling", () => {
           message: "Something went wrong",
         },
       });
+
+      expect(
+        JSON.stringify(logger.mock.calls)
+      ).not.toContain("postgres://secret");
+    } finally {
+      logger.mockRestore();
+    }
+  });
+
+  it("replaces unrecognized error metadata with safe values", () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      const error = new Error(
+        "password=do-not-log"
+      );
+      error.name = "password=unrecognized-name";
+      error.code = "DATABASE_URL=unrecognized-code";
+
+      handleError(error);
+
+      expect(logger).toHaveBeenCalledExactlyOnceWith(
+        "Unexpected API error",
+        {
+          errorName: "OtherError",
+        }
+      );
+
+      expect(
+        JSON.stringify(logger.mock.calls)
+      ).not.toContain("password=");
+      expect(
+        JSON.stringify(logger.mock.calls)
+      ).not.toContain("DATABASE_URL");
+    } finally {
+      logger.mockRestore();
+    }
+  });
+
+  it("safely handles non-Error values and throwing metadata getters", () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const errorWithThrowingGetters = Object.defineProperties(
+      {},
+      {
+        name: {
+          get() {
+            throw new Error("sensitive name");
+          },
+        },
+        code: {
+          get() {
+            throw new Error("sensitive code");
+          },
+        },
+      }
+    );
+
+    try {
+      for (const error of [
+        null,
+        "password=do-not-log",
+        errorWithThrowingGetters,
+      ]) {
+        expect(handleError(error).status).toBe(500);
+      }
+
+      expect(logger.mock.calls).toEqual(
+        Array.from({ length: 3 }, () => [
+          "Unexpected API error",
+          { errorName: "OtherError" },
+        ])
+      );
+
+      expect(
+        JSON.stringify(logger.mock.calls)
+      ).not.toContain("sensitive");
+      expect(
+        JSON.stringify(logger.mock.calls)
+      ).not.toContain("password=");
+    } finally {
+      logger.mockRestore();
+    }
+  });
+
+  it("does not log expected application errors", () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      handleError(new ApiError(400, "BAD_REQUEST", "Invalid request"));
+
+      const result = z
+        .object({ title: z.string().min(1) })
+        .safeParse({ title: "" });
+      handleError(result.error);
+
+      expect(logger).not.toHaveBeenCalled();
     } finally {
       logger.mockRestore();
     }
   });
 
   it("rethrows Next.js prerender control-flow errors", () => {
+    const logger = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     const error = new Error(
       "Route needs to bail out of prerendering"
     );
     error.digest = "NEXT_PRERENDER_INTERRUPTED";
 
-    expect(() => handleError(error)).toThrow(error);
+    try {
+      expect(() => handleError(error)).toThrow(error);
+      expect(logger).not.toHaveBeenCalled();
+    } finally {
+      logger.mockRestore();
+    }
   });
 });

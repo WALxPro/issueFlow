@@ -179,13 +179,23 @@ The intended deployment is Vercel for the Next.js app, a managed PostgreSQL prov
 
 Local requests use the shared `unknown-client` identity. Registration allows 5 requests per 15 minutes; login allows 20 requests per 15 minutes for that client identity, plus an independent 5-attempt limit per 15 minutes for each normalized email. Local browsers and clients share the client counter, so HTTP 429 responses after a limit is reached are expected.
 
+The account limit is checked before password verification. Each schema-valid login request that passes the client limit consumes a count whether authentication succeeds or fails, and a successful login does not reset the counter. Once the limit is reached, further attempts for that email return HTTP 429 until the 15-minute window expires. This short account lockout is the trade-off for limiting guessing across different client identities.
+
 #### Vercel deployment
 
 Vercel is the intended production host. The app trusts `x-vercel-forwarded-for` only when `NODE_ENV=production` and `VERCEL=1`, and accepts only a valid IPv4 or IPv6 address. Other IP headers are ignored. If the trusted header is missing or invalid, requests use the shared `unknown-client` fallback.
 
-Enable Vercel system environment variables, verify the trusted header is available at runtime and that traffic follows the expected Vercel ingress, and verify client identification before production release. Use separate Redis resources for Preview and Production.
+When the production fallback is used, unrelated clients share the same client counter and may receive HTTP 429 responses. Enable Vercel system environment variables, verify the trusted header is available at runtime and that traffic follows the expected Vercel ingress, and verify client identification before production release. Use separate Redis resources for Preview and Production.
 
 Rate-limit identifiers are hashed with SHA-256, and Redis failures remain fail-closed. Integration and E2E tests use isolated, run-specific namespaces; see [Test Redis isolation](#test-redis-isolation). Arbitrary self-hosted and reverse-proxy environments are outside the current project scope.
+
+Vercel Firewall rate limiting may be considered as optional future defense in depth. It is not a deployment requirement and does not replace application-level account rate limiting.
+
+### Session Maintenance
+
+Sessions expire after a fixed seven days. The server rejects expired sessions, but does not automatically remove their database rows; logout removes the corresponding row. No dedicated cleanup command or automatic scheduler currently exists, so expired records may accumulate over time. The existing `expiresAt` index supports efficient expiration-based cleanup.
+
+If cleanup is needed, controlled manual maintenance can use Prisma `deleteMany` with `expiresAt: { lte: cutoff }`. Verify the target database before running cleanup and ensure the cutoff leaves active sessions untouched. Consider automatic cleanup only when measured database growth justifies it.
 
 ### HTTP security headers
 
