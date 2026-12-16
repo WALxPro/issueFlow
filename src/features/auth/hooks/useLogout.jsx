@@ -1,7 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import {
   useMutation,
   useQueryClient,
@@ -11,9 +9,13 @@ import {
   logoutAccount,
 } from "@/features/auth/auth.api";
 
-export function useLogout() {
-  const router = useRouter();
+export const navigation = {
+  replace(path) {
+    window.location.replace(path);
+  },
+};
 
+export function useLogout() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -26,9 +28,7 @@ export function useLogout() {
 
       queryClient.clear();
 
-      router.replace("/login");
-
-      router.refresh();
+      navigation.replace("/login");
     },
   });
 }

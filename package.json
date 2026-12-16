@@ -11,7 +11,11 @@
     "test:integration": "vitest run --config vitest.integration.config.mjs",
     "test:component": "vitest run --config vitest.component.config.mjs",
     "test:coverage": "vitest run --coverage",
-    "test:component:coverage": "vitest run --config vitest.component.config.mjs --coverage"
+    "test:component:coverage": "vitest run --config vitest.component.config.mjs --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",

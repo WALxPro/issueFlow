@@ -19,23 +19,19 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 
-const { logoutAccount, replace, refresh } =
-  vi.hoisted(() => ({
-    logoutAccount: vi.fn(),
-    replace: vi.fn(),
-    refresh: vi.fn(),
-  }));
+const { logoutAccount } = vi.hoisted(() => ({
+  logoutAccount: vi.fn(),
+}));
 
 vi.mock("@/features/auth/auth.api", () => ({
   logoutAccount,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    replace,
-    refresh,
-  }),
-}));
+import { navigation } from "@/features/auth/hooks/useLogout";
+
+const replace = vi
+  .spyOn(navigation, "replace")
+  .mockImplementation(() => {});
 
 import LogoutButton from "@/features/auth/components/LogoutButton";
 
@@ -91,6 +87,8 @@ function renderLogoutButton() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+
+  replace.mockImplementation(() => {});
 
   logoutAccount.mockResolvedValue(null);
 });
@@ -190,27 +188,22 @@ describe("Logout button", () => {
     });
   });
 
-  it("redirects to login after successful logout", async () => {
-    const user = userEvent.setup();
+it("redirects to login after successful logout", async () => {
+  const user = userEvent.setup();
 
-    renderLogoutButton();
+  renderLogoutButton();
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Logout",
-      })
-    );
+  await user.click(
+    screen.getByRole("button", {
+      name: "Logout",
+    })
+  );
 
-    await waitFor(() => {
-      expect(replace)
-        .toHaveBeenCalledExactlyOnceWith(
-          "/login"
-        );
-
-      expect(refresh)
-        .toHaveBeenCalledOnce();
-    });
+  await waitFor(() => {
+    expect(replace)
+      .toHaveBeenCalledExactlyOnceWith("/login");
   });
+});
 
   it("disables the button while logout is pending", async () => {
     let resolveRequest;
@@ -275,7 +268,7 @@ describe("Logout button", () => {
 
     expect(replace).not.toHaveBeenCalled();
 
-    expect(refresh).not.toHaveBeenCalled();
+  
   });
 
   it("preserves cached data when logout fails", async () => {
@@ -307,6 +300,6 @@ describe("Logout button", () => {
 
     expect(replace).not.toHaveBeenCalled();
 
-    expect(refresh).not.toHaveBeenCalled();
+
   });
 });
