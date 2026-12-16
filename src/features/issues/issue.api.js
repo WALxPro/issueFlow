@@ -49,3 +49,7 @@ export function getIssueById(
     { signal }
   );
 }
+
+export async function deleteIssue() {
+  throw new Error("Not implemented");
+}
