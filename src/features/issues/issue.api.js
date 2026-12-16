@@ -8,7 +8,13 @@ export function createIssue(data) {
 }
 
 export function getIssues(
-  { search, status, priority, page = 1, limit = 10 },
+  {
+    search,
+    status,
+    priority,
+    page = 1,
+    limit = 10,
+  },
   { signal } = {}
 ) {
   const params = new URLSearchParams({
@@ -28,11 +34,18 @@ export function getIssues(
     params.set("priority", priority);
   }
 
-  return apiRequest(`/api/issues?${params.toString()}`, {
-    signal,
-  });
+  return apiRequest(
+    `/api/issues?${params.toString()}`,
+    { signal }
+  );
 }
 
-export async function getIssueById() {
-  throw new Error("Not implemented");
+export function getIssueById(
+  issueId,
+  { signal } = {}
+) {
+  return apiRequest(
+    `/api/issues/${encodeURIComponent(issueId)}`,
+    { signal }
+  );
 }

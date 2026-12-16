@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { FiSearch } from "react-icons/fi";
 
 import Alert from "@/components/ui/Alert";
@@ -11,13 +13,22 @@ import ErrorState from "@/components/ui/ErrorState";
 
 import IssueFilters from "@/features/issues/components/IssueFilters";
 import IssueTable from "@/features/issues/components/IssueTable";
+import ViewIssueDialog from "@/features/issues/components/ViewIssueDialog";
 
-import { useIssues } from "@/features/issues/hooks/useIssues";
+import {
+  useIssues,
+} from "@/features/issues/hooks/useIssues";
+
 import {
   useIssueFilters,
 } from "@/features/issues/hooks/useIssueFilters";
 
 export default function IssueList() {
+  const [
+    selectedIssueId,
+    setSelectedIssueId,
+  ] = useState(null);
+
   const {
     filters,
     search,
@@ -42,12 +53,6 @@ export default function IssueList() {
 
   const pagination = data?.pagination;
 
-  const hasAppliedFilters = Boolean(
-    filters.search ||
-    filters.status ||
-    filters.priority
-  );
-
   function renderContent() {
     if (isPending) {
       return (
@@ -70,19 +75,23 @@ export default function IssueList() {
 
     if (issues.length === 0) {
       if (
+        pagination &&
         pagination.page > 1 &&
         pagination.page > pagination.totalPages
       ) {
         return (
           <EmptyState
             title="No issues on this page"
-            description="Return to an available page."
+            description="This page is no longer available."
           >
             <Button
               variant="secondary"
               onClick={() =>
                 setPage(
-                  Math.max(1, pagination.totalPages)
+                  Math.max(
+                    1,
+                    pagination.totalPages
+                  )
                 )
               }
             >
@@ -92,7 +101,7 @@ export default function IssueList() {
         );
       }
 
-      if (hasAppliedFilters) {
+      if (hasFilters) {
         return (
           <EmptyState
             icon={FiSearch}
@@ -112,49 +121,62 @@ export default function IssueList() {
       return (
         <EmptyState
           title="No issues yet"
-          description="Create your first issue to start tracking your software tasks."
+          description="Create your first issue to get started."
         />
       );
     }
 
-    return <IssueTable issues={issues} />;
+    return (
+      <IssueTable
+        issues={issues}
+        onView={setSelectedIssueId}
+      />
+    );
   }
 
   return (
     <section
       aria-label="Issue workspace"
-      className="rounded-card border border-border bg-surface"
+      className="space-y-4 rounded-card border border-border bg-surface p-4 sm:p-6"
     >
 
       <IssueFilters
         search={search}
         status={filters.status}
         priority={filters.priority}
-        hasFilters={hasFilters}
         onSearchChange={setSearch}
         onStatusChange={setStatus}
         onPriorityChange={setPriority}
         onClear={clearFilters}
+        hasFilters={hasFilters}
       />
 
       {isFetching && !isPending && !isError && (
-        <div className="px-4 pt-3">
-          <Alert variant="info">
-            Updating issues...
-          </Alert>
-        </div>
+        <Alert variant="info">
+          Updating issues...
+        </Alert>
       )}
 
       <div aria-busy={isFetching}>
         {renderContent()}
       </div>
 
-      {!isError && pagination && (
+      {pagination && !isError && (
         <Pagination
           {...pagination}
           itemLabel="issues"
           disabled={isFetching}
           onPageChange={setPage}
+        />
+      )}
+
+      {selectedIssueId && (
+        <ViewIssueDialog
+          key={selectedIssueId}
+          issueId={selectedIssueId}
+          onClose={() =>
+            setSelectedIssueId(null)
+          }
         />
       )}
 

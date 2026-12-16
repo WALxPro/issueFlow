@@ -1,30 +1,47 @@
+import { FiEye } from "react-icons/fi";
+
 import Table from "@/components/ui/Table";
+import Button from "@/components/ui/Button";
 
 import {
   IssueStatusBadge,
   IssuePriorityBadge,
 } from "@/features/issues/components/IssueBadge";
 
-const dateFormatter = new Intl.DateTimeFormat(
-  "en-GB",
-  {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }
-);
+import {
+  formatDate,
+} from "@/lib/format-date";
 
-export default function IssueTable({ issues }) {
+export default function IssueTable({
+  issues,
+  onView,
+}) {
   return (
     <Table aria-label="Issues">
 
       <Table.Head>
         <Table.Row>
-          <Table.Header>Title</Table.Header>
-          <Table.Header>Status</Table.Header>
-          <Table.Header>Priority</Table.Header>
-          <Table.Header>Created</Table.Header>
+
+          <Table.Header>
+            Title
+          </Table.Header>
+
+          <Table.Header>
+            Status
+          </Table.Header>
+
+          <Table.Header>
+            Priority
+          </Table.Header>
+
+          <Table.Header>
+            Created
+          </Table.Header>
+
+          <Table.Header>
+            Actions
+          </Table.Header>
+
         </Table.Row>
       </Table.Head>
 
@@ -35,12 +52,12 @@ export default function IssueTable({ issues }) {
             <Table.Cell className="min-w-60">
               <div className="max-w-md">
 
-                <p className="break-words font-medium text-text-primary">
+                <p className="wrap-anywhere font-medium text-text-primary">
                   {issue.title}
                 </p>
 
                 {issue.description && (
-                  <p className="mt-1 line-clamp-1 break-all text-caption text-text-secondary">
+                  <p className="mt-1 line-clamp-1 wrap-anywhere text-caption text-text-secondary">
                     {issue.description}
                   </p>
                 )}
@@ -62,10 +79,25 @@ export default function IssueTable({ issues }) {
 
             <Table.Cell className="whitespace-nowrap text-text-secondary">
               <time dateTime={issue.createdAt}>
-                {dateFormatter.format(
-                  new Date(issue.createdAt)
-                )}
+                {formatDate(issue.createdAt)}
               </time>
+            </Table.Cell>
+
+            <Table.Cell>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`View ${issue.title}`}
+                onClick={() => onView(issue.id)}
+              >
+                <FiEye
+                  size={16}
+                  aria-hidden="true"
+                />
+
+                View
+              </Button>
             </Table.Cell>
 
           </Table.Row>
