@@ -14,7 +14,7 @@ export const metadata = {
   title: "Issues | IssueFlow",
 };
 
-export default async function IssuesPage() {
+async function IssuesContent() {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -49,5 +49,17 @@ export default async function IssuesPage() {
       </Suspense>
 
     </section>
+  );
+}
+
+export default function IssuesPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingState message="Loading workspace..." />
+      }
+    >
+      <IssuesContent />
+    </Suspense>
   );
 }
