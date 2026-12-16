@@ -50,6 +50,11 @@ export function getIssueById(
   );
 }
 
-export async function deleteIssue() {
-  throw new Error("Not implemented");
+export function deleteIssue(issueId) {
+  return apiRequest(
+    `/api/issues/${encodeURIComponent(issueId)}`,
+    {
+      method: "DELETE",
+    }
+  );
 }

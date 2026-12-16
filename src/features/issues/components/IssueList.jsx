@@ -14,6 +14,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import IssueFilters from "@/features/issues/components/IssueFilters";
 import IssueTable from "@/features/issues/components/IssueTable";
 import ViewIssueDialog from "@/features/issues/components/ViewIssueDialog";
+import DeleteIssueDialog from "@/features/issues/components/DeleteIssueDialog";
 
 import {
   useIssues,
@@ -25,9 +26,14 @@ import {
 
 export default function IssueList() {
   const [
-    selectedIssueId,
-    setSelectedIssueId,
+    activeDialog,
+    setActiveDialog,
   ] = useState(null);
+
+  const [
+    successMessage,
+    setSuccessMessage,
+  ] = useState("");
 
   const {
     filters,
@@ -52,6 +58,34 @@ export default function IssueList() {
   const issues = data?.issues ?? [];
 
   const pagination = data?.pagination;
+
+  function handleView(issueId) {
+    setActiveDialog({
+      type: "view",
+      issueId,
+    });
+  }
+
+  function handleDelete(issue) {
+    setSuccessMessage("");
+
+    setActiveDialog({
+      type: "delete",
+      issue,
+    });
+  }
+
+  function handleClose() {
+    setActiveDialog(null);
+  }
+
+  function handleDeleteSuccess() {
+    handleClose();
+
+    setSuccessMessage(
+      "Issue deleted successfully."
+    );
+  }
 
   function renderContent() {
     if (isPending) {
@@ -129,7 +163,8 @@ export default function IssueList() {
     return (
       <IssueTable
         issues={issues}
-        onView={setSelectedIssueId}
+        onView={handleView}
+        onDelete={handleDelete}
       />
     );
   }
@@ -139,6 +174,12 @@ export default function IssueList() {
       aria-label="Issue workspace"
       className="space-y-4 rounded-card border border-border bg-surface p-4 sm:p-6"
     >
+
+      {successMessage && (
+        <Alert variant="success">
+          {successMessage}
+        </Alert>
+      )}
 
       <IssueFilters
         search={search}
@@ -170,13 +211,20 @@ export default function IssueList() {
         />
       )}
 
-      {selectedIssueId && (
+      {activeDialog?.type === "view" && (
         <ViewIssueDialog
-          key={selectedIssueId}
-          issueId={selectedIssueId}
-          onClose={() =>
-            setSelectedIssueId(null)
-          }
+          key={activeDialog.issueId}
+          issueId={activeDialog.issueId}
+          onClose={handleClose}
+        />
+      )}
+
+      {activeDialog?.type === "delete" && (
+        <DeleteIssueDialog
+          key={activeDialog.issue.id}
+          issue={activeDialog.issue}
+          onClose={handleClose}
+          onSuccess={handleDeleteSuccess}
         />
       )}
 

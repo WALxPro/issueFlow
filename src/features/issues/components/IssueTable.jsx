@@ -1,4 +1,7 @@
-import { FiEye } from "react-icons/fi";
+import {
+  FiEye,
+  FiTrash2,
+} from "react-icons/fi";
 
 import Table from "@/components/ui/Table";
 import Button from "@/components/ui/Button";
@@ -15,33 +18,18 @@ import {
 export default function IssueTable({
   issues,
   onView,
+  onDelete,
 }) {
   return (
     <Table aria-label="Issues">
 
       <Table.Head>
         <Table.Row>
-
-          <Table.Header>
-            Title
-          </Table.Header>
-
-          <Table.Header>
-            Status
-          </Table.Header>
-
-          <Table.Header>
-            Priority
-          </Table.Header>
-
-          <Table.Header>
-            Created
-          </Table.Header>
-
-          <Table.Header>
-            Actions
-          </Table.Header>
-
+          <Table.Header>Title</Table.Header>
+          <Table.Header>Status</Table.Header>
+          <Table.Header>Priority</Table.Header>
+          <Table.Header>Created</Table.Header>
+          <Table.Header>Actions</Table.Header>
         </Table.Row>
       </Table.Head>
 
@@ -84,20 +72,42 @@ export default function IssueTable({
             </Table.Cell>
 
             <Table.Cell>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`View ${issue.title}`}
-                onClick={() => onView(issue.id)}
-              >
-                <FiEye
-                  size={16}
-                  aria-hidden="true"
-                />
 
-                View
-              </Button>
+              <div className="flex items-center gap-1">
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`View ${issue.title}`}
+                  onClick={() => onView(issue.id)}
+                >
+                  <FiEye
+                    size={16}
+                    aria-hidden="true"
+                  />
+
+                  View
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-danger hover:bg-danger/10 hover:text-danger"
+                  aria-label={`Delete ${issue.title}`}
+                  onClick={() => onDelete(issue)}
+                >
+                  <FiTrash2
+                    size={16}
+                    aria-hidden="true"
+                  />
+
+                  Delete
+                </Button>
+
+              </div>
+
             </Table.Cell>
 
           </Table.Row>
