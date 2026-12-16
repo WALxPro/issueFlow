@@ -4,6 +4,7 @@ import {
   createUserIssue,
   listUserIssues,
   getUserIssue,
+  deleteUserIssue,
 } from "@/server/modules/issues/issue.service";
 
 import {
@@ -152,6 +153,38 @@ export async function getIssueController(
   }
 }
 
-export async function deleteIssueController() {
-  throw new Error("Not implemented");
+export async function deleteIssueController(
+  request,
+  { params }
+) {
+  try {
+    assertTrustedOrigin(request);
+
+    const user = await requireUser();
+
+    const { id } = await params;
+
+    const issueId = issueIdSchema.parse(id);
+
+    await deleteUserIssue(
+      user.id,
+      issueId
+    );
+
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    const response = handleError(error);
+
+    response.headers.set(
+      "Cache-Control",
+      "no-store"
+    );
+
+    return response;
+  }
 }

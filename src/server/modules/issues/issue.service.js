@@ -4,6 +4,7 @@ import {
   createIssue,
   listIssues,
   findIssueById,
+  deleteIssue,
 } from "@/server/modules/issues/issue.repository";
 
 import { ApiError } from "@/server/http/errors";
@@ -68,6 +69,20 @@ export async function getUserIssue(
   return issue;
 }
 
-export async function deleteUserIssue() {
-  throw new Error("Not implemented");
+export async function deleteUserIssue(
+  userId,
+  issueId
+) {
+  const deleted = await deleteIssue(
+    userId,
+    issueId
+  );
+
+  if (!deleted) {
+    throw new ApiError(
+      404,
+      "NOT_FOUND",
+      "Issue not found"
+    );
+  }
 }

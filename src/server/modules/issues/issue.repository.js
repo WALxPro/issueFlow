@@ -128,6 +128,30 @@ export async function findIssueById(
   });
 }
 
-export async function deleteIssue() {
-  throw new Error("Not implemented");
+export async function deleteIssue(
+  userId,
+  issueId
+) {
+  if (
+    typeof userId !== "string" ||
+    !userId.trim()
+  ) {
+    throw new Error("User ID is required");
+  }
+
+  if (
+    typeof issueId !== "string" ||
+    !issueId.trim()
+  ) {
+    throw new Error("Issue ID is required");
+  }
+
+  const result = await prisma.issue.deleteMany({
+    where: {
+      id: issueId,
+      userId,
+    },
+  });
+
+  return result.count === 1;
 }
