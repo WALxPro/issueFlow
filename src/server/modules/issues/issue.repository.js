@@ -127,3 +127,7 @@ export async function findIssueById(
     select: issueSelect,
   });
 }
+
+export async function deleteIssue() {
+  throw new Error("Not implemented");
+}

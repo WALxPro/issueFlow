@@ -67,3 +67,7 @@ export async function getUserIssue(
 
   return issue;
 }
+
+export async function deleteUserIssue() {
+  throw new Error("Not implemented");
+}

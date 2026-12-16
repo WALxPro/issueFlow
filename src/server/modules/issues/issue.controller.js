@@ -151,3 +151,7 @@ export async function getIssueController(
     return response;
   }
 }
+
+export async function deleteIssueController() {
+  throw new Error("Not implemented");
+}
