@@ -32,3 +32,7 @@ export function getIssues(
     signal,
   });
 }
+
+export async function getIssueById() {
+  throw new Error("Not implemented");
+}
