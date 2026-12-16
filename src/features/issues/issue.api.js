@@ -58,3 +58,7 @@ export function deleteIssue(issueId) {
     }
   );
 }
+
+export async function updateIssue() {
+  throw new Error("Not implemented");
+}
